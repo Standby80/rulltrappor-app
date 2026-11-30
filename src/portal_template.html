@@ -1,0 +1,2959 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>try{if(localStorage.getItem("rulltrappor_theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <title>Fältstöd Rulltrappor – Tekniskt arbetsverktyg</title>
+  <style>
+    :root {
+      --tke-purple: #82209E;
+      --tke-purple-dark: #66177D;
+      --tke-orange: #F26522;
+      --tke-gradient: linear-gradient(90deg, #82209E 0%, #C11F68 52%, #F26522 100%);
+      --primary: #82209E;
+      --primary-hover: #66177D;
+      --primary-light: #F7EDF9;
+      --bg: #F4F5F7;
+      --surface: #FFFFFF;
+      --surface-border: #E2E5EB;
+      --text: #111317;
+      --text-muted: #525866;
+      --accent: #F26522;
+      --badge-bg: #F1F3F6;
+      --badge-text: #374151;
+      --brand-schindler: #DC2626;
+      --brand-otis: #1D4ED8;
+      --brand-kone: #0284C7;
+      --brand-tke: #82209E;
+      --brand-rullab: #6D28D9;
+      --brand-alt: #CA8A04;
+      --card-bg: #FFFFFF;
+      --card-border: #E2E5EB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* LOCK SCREEN */
+    #lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(145deg, #16111B 0%, #24142E 55%, #1A141E 100%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+
+    .lock-card {
+      background: #FFFFFF;
+      border: none;
+      border-top: 5px solid transparent;
+      border-image: var(--tke-gradient) 1;
+      border-radius: 0 0 14px 14px;
+      padding: 2rem 1.8rem;
+      width: 100%;
+      max-width: 370px;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .lock-logo { display: flex; justify-content: center; margin-bottom: 0.75rem; }
+    .lock-title { font-size: 1.3rem; font-weight: 800; color: #111317; margin-bottom: 0.25rem; letter-spacing: -0.02em; }
+    .lock-subtitle { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--tke-purple); margin-bottom: 0.5rem; }
+    .lock-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.35rem; }
+
+    .pin-dots { display: flex; justify-content: center; gap: 0.8rem; margin-bottom: 1.35rem; }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid #CBD5E1;
+      background: transparent;
+      transition: all 0.15s ease;
+    }
+    .pin-dot.filled { background: var(--tke-orange); border-color: var(--tke-orange); transform: scale(1.15); }
+
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin-bottom: 0.5rem; }
+    .key-btn {
+      background: #F4F5F7;
+      border: 1px solid #E2E5EB;
+      color: #111317;
+      font-size: 1.35rem;
+      font-weight: 700;
+      padding: 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      touch-action: manipulation;
+    }
+    .key-btn:hover { background: #EBEEF2; border-color: #CBD5E1; }
+    .key-btn:active { background: var(--tke-purple); color: #fff; border-color: var(--tke-purple); transform: scale(0.96); }
+    .key-btn.action { font-size: 0.92rem; font-weight: 600; color: var(--text-muted); }
+
+    .lock-error { color: #DC2626; font-size: 0.85rem; min-height: 1.25rem; margin-top: 0.75rem; font-weight: 600; }
+    .shake { animation: shake 0.35s ease-in-out; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    /* MAIN APP */
+    #main-app { display: none; }
+    .header {
+      background: #FFFFFF;
+      border-top: 4px solid transparent;
+      border-image: var(--tke-gradient) 1;
+      border-bottom: 1px solid var(--surface-border);
+      padding: 0.7rem 1.5rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(17, 19, 23, 0.05);
+    }
+    .header-content {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .brand-title { display: flex; align-items: center; gap: 0.75rem; font-size: 1.1rem; font-weight: 800; color: #111317; letter-spacing: -0.02em; }
+    .brand-divider { width: 1px; height: 22px; background: #D1D5DB; }
+    .brand-title span.badge {
+      background: var(--primary-light);
+      color: var(--tke-purple);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: 4px;
+      border: 1px solid rgba(130, 32, 158, 0.2);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .logout-btn {
+      background: #FFFFFF;
+      border: 1px solid var(--surface-border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .logout-btn:hover { color: #DC2626; border-color: #DC2626; background: #FEF2F2; }
+
+    .container { max-width: 1400px; margin: 0 auto; padding: 1.25rem 1.5rem 2.5rem; }
+
+    /* TABS */
+    .view-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid var(--surface-border);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 0.6rem 1.1rem;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .tab-btn:hover { color: var(--tke-purple); background: rgba(130, 32, 158, 0.04); }
+    .tab-btn.active {
+      color: var(--tke-purple);
+      background: #FFFFFF;
+      border-bottom-color: var(--tke-orange);
+    }
+
+    /* HIERARCHY SELECTOR */
+    .hierarchy-container {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(17, 19, 23, 0.04);
+    }
+    .nav-step-block { display: flex; flex-direction: column; gap: 0.4rem; }
+    .nav-step-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .nav-pills-row { display: flex; flex-wrap: wrap; gap: 0.42rem; align-items: center; }
+    .nav-pill {
+      background: #F4F5F7;
+      border: 1px solid #D8DCE3;
+      color: #1F2937;
+      padding: 0.38rem 0.78rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .nav-pill:hover { border-color: var(--tke-purple); color: var(--tke-purple); background: var(--primary-light); }
+    .nav-pill.active {
+      background: var(--tke-purple);
+      border-color: var(--tke-purple);
+      color: #FFFFFF;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(130, 32, 158, 0.28);
+    }
+    .nav-pill.pill-tke.active { background: var(--tke-gradient); border-color: transparent; color: #FFFFFF; box-shadow: 0 2px 8px rgba(130, 32, 158, 0.32); }
+    .nav-pill.pill-kone.active { background: #0284C7; border-color: #0284C7; color: #FFFFFF; }
+    .nav-pill.pill-schindler.active { background: #DC2626; border-color: #DC2626; color: #FFFFFF; }
+    .nav-pill.pill-otis.active { background: #1D4ED8; border-color: #1D4ED8; color: #FFFFFF; }
+    .nav-pill.pill-rullab.active { background: #6D28D9; border-color: #6D28D9; color: #FFFFFF; }
+    .nav-pill.pill-alt.active { background: #CA8A04; border-color: #CA8A04; color: #FFFFFF; }
+    .nav-pill.pill-cibe.active { background: #DB2777; border-color: #DB2777; color: #FFFFFF; }
+
+    /* SEARCH INPUT */
+    #active-system-profile, .assistant-search-box, #system-nav-block, .results-grid {
+      scroll-margin-top: 85px;
+    }
+
+    .assistant-input {
+      width: 100%;
+      padding: 0.9rem 1.15rem;
+      font-size: 1rem;
+      border: 2px solid var(--surface-border);
+      border-radius: 8px;
+      background: #FFFFFF;
+      color: var(--text);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .assistant-input:focus {
+      border-color: var(--tke-purple);
+      box-shadow: 0 0 0 3px rgba(130, 32, 158, 0.15);
+    }
+
+    /* FAULT CARDS */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 0.95rem;
+      margin-top: 1rem;
+    }
+    .fault-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-top: 3px solid var(--tke-purple);
+      border-radius: 8px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      box-shadow: 0 1px 3px rgba(17, 19, 23, 0.05);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .fault-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(17, 19, 23, 0.09); border-top-color: var(--tke-orange); }
+
+    .card-top { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .brand-tag { font-size: 0.7rem; font-weight: 800; padding: 0.16rem 0.5rem; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .brand-Schindler { background: #FEE2E2; color: #B91C1C; }
+    .brand-Otis { background: #DBEAFE; color: #1D4ED8; }
+    .brand-Kone { background: #E0F2FE; color: #0369A1; }
+    .brand-TKE { background: #F3E8FF; color: #7E22CE; }
+    .brand-Rullab { background: #EDE9FE; color: #6D28D9; }
+    .brand-ALT { background: #FEF9C3; color: #A16207; }
+    .brand-Cibe { background: #FCE7F3; color: #BE185D; }
+    .brand-default { background: #F1F5F9; color: #475569; }
+
+    .type-badge {
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.73rem;
+      padding: 0.18rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .card-code { font-size: 1.25rem; font-weight: 800; color: #111317; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -0.01em; }
+    .card-title { font-size: 1rem; font-weight: 700; color: #C2410C; line-height: 1.3; }
+    .card-desc { font-size: 0.86rem; color: var(--text-muted); }
+
+    .card-action {
+      background: #FAF5FC;
+      border-left: 3px solid var(--tke-purple);
+      padding: 0.75rem 0.9rem;
+      border-radius: 4px;
+      font-size: 0.88rem;
+      color: #1F2937;
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+    .card-action strong { color: var(--tke-purple); display: block; margin-bottom: 0.25rem; font-size: 0.82rem; }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: auto;
+      padding-top: 0.55rem;
+      border-top: 1px solid #EEF0F4;
+      gap: 0.5rem;
+    }
+    .doc-link {
+      color: var(--tke-purple);
+      text-decoration: none;
+      font-weight: 700;
+      border: 1px solid rgba(130, 32, 158, 0.3);
+      background: var(--primary-light);
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .doc-link:hover { background: var(--tke-purple); color: #FFFFFF; border-color: var(--tke-purple); }
+
+    /* LIBRARY TABLE */
+    .table-container {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 8px;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(17, 19, 23, 0.04);
+    }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.86rem; }
+    th {
+      background: #F8F9FB;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.75rem 0.9rem;
+      border-bottom: 2px solid var(--surface-border);
+    }
+    td { padding: 0.75rem 0.9rem; border-bottom: 1px solid #EEF0F4; color: #1F2937; }
+    tr:hover td { background: #FAF5FC; }
+
+    .tke-footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 1.5rem 1rem 2rem;
+      border-top: 1px solid var(--surface-border);
+      margin-top: 2rem;
+    }
+
+    @media (max-width: 768px) {
+      .header { padding: 0.55rem 0.85rem; }
+      .header-content { flex-direction: row; justify-content: space-between; align-items: center; gap: 0.5rem; }
+      .brand-title { font-size: 0.95rem; gap: 0.5rem; }
+      .brand-title .badge { display: none; }
+      .user-status-text { display: none; }
+      .logout-btn { padding: 0.28rem 0.55rem; font-size: 0.76rem; }
+      .container { padding: 0.7rem; }
+      .view-tabs { gap: 0.35rem; margin-bottom: 0.75rem; }
+      .tab-btn { padding: 0.45rem 0.65rem; font-size: 0.8rem; flex: 1; justify-content: center; }
+      .hierarchy-container { padding: 0.7rem; gap: 0.6rem; margin-bottom: 0.75rem; }
+      .nav-step-label { font-size: 0.68rem; }
+      .nav-pills-row { gap: 0.32rem; }
+      .nav-pill { padding: 0.28rem 0.52rem; font-size: 0.75rem; border-radius: 5px; }
+      .assistant-input { padding: 0.72rem 0.85rem; font-size: 0.92rem; }
+      .results-grid { grid-template-columns: 1fr; gap: 0.7rem; margin-top: 0.8rem; }
+      .fault-card { padding: 0.85rem; gap: 0.5rem; }
+      .card-code { font-size: 1.1rem; }
+      .card-title { font-size: 0.92rem; }
+      .card-action { padding: 0.6rem 0.75rem; font-size: 0.82rem; }
+      th, td { padding: 0.55rem 0.55rem; font-size: 0.78rem; }
+    }
+
+    /* THEME TOGGLE */
+    .theme-switch { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; user-select: none; background: none; border: none; padding: 0; }
+    .theme-switch .track { width: 38px; height: 20px; border-radius: 20px; background: #D1D5DB; position: relative; transition: background 0.2s ease; }
+    .theme-switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s ease; }
+    .theme-switch .icon { font-size: 0.95rem; line-height: 1; }
+    html[data-theme="dark"] .theme-switch .track { background: var(--tke-purple); }
+    html[data-theme="dark"] .theme-switch .track::after { transform: translateX(18px); }
+
+    /* DARK MODE */
+    html[data-theme="dark"] {
+      --primary-light: rgba(130, 32, 158, 0.22);
+      --bg: #0F1115;
+      --surface: #1A1D24;
+      --surface-border: #2C313C;
+      --text: #F3F4F6;
+      --text-muted: #9AA3B2;
+      --badge-bg: #2A2F3A;
+      --badge-text: #D1D5DB;
+      --card-bg: #1A1D24;
+      --card-border: #2C313C;
+      color-scheme: dark;
+    }
+    html[data-theme="dark"] .header { background: #14171C; }
+    html[data-theme="dark"] .brand-title { color: #F3F4F6; }
+    html[data-theme="dark"] .brand-divider { background: #3A404C; }
+    html[data-theme="dark"] .logout-btn { background: #1A1D24; }
+    html[data-theme="dark"] .logout-btn:hover { background: #3B1418; }
+    html[data-theme="dark"] .tab-btn.active { background: #1A1D24; color: #E9B3F5; }
+    html[data-theme="dark"] .tab-btn:hover { color: #E9B3F5; }
+    html[data-theme="dark"] .nav-pill { background: #232831; border-color: #353B47; color: #E5E7EB; }
+    html[data-theme="dark"] .nav-pill:hover { background: rgba(130, 32, 158, 0.25); color: #F0C8F8; border-color: var(--tke-purple); }
+    html[data-theme="dark"] .nav-pill.active { background: var(--tke-purple); border-color: var(--tke-purple); color: #fff; }
+    html[data-theme="dark"] .assistant-input { background: #1A1D24; color: #F3F4F6; }
+    html[data-theme="dark"] .card-code { color: #F9FAFB; }
+    html[data-theme="dark"] .card-title { color: #FDBA74; }
+    html[data-theme="dark"] .card-action { background: rgba(130, 32, 158, 0.16); color: #E5E7EB; }
+    html[data-theme="dark"] .card-action strong { color: #E9B3F5; }
+    html[data-theme="dark"] .card-footer { border-top-color: #2C313C; }
+    html[data-theme="dark"] .doc-link { color: #E9B3F5; background: rgba(130, 32, 158, 0.2); border-color: rgba(233, 179, 245, 0.35); }
+    html[data-theme="dark"] .doc-link:hover { background: var(--tke-purple); color: #fff; }
+    html[data-theme="dark"] th { background: #14171C; }
+    html[data-theme="dark"] td { color: #E5E7EB; border-bottom-color: #2C313C; }
+    html[data-theme="dark"] tr:hover td { background: rgba(130, 32, 158, 0.12); }
+    html[data-theme="dark"] .brand-Schindler { background: rgba(239, 68, 68, 0.2); color: #F87171; }
+    html[data-theme="dark"] .brand-Otis { background: rgba(59, 130, 246, 0.2); color: #60A5FA; }
+    html[data-theme="dark"] .brand-Kone { background: rgba(6, 182, 212, 0.2); color: #22D3EE; }
+    html[data-theme="dark"] .brand-TKE { background: rgba(168, 85, 247, 0.22); color: #D8B4FE; }
+    html[data-theme="dark"] .brand-Rullab { background: rgba(139, 92, 246, 0.2); color: #C4B5FD; }
+    html[data-theme="dark"] .brand-ALT { background: rgba(234, 179, 8, 0.2); color: #FACC15; }
+    html[data-theme="dark"] .brand-Cibe { background: rgba(236, 72, 153, 0.2); color: #F472B6; }
+    html[data-theme="dark"] [style*="color: #111317"] { color: #F9FAFB !important; }
+    html[data-theme="dark"] [style*="color: #C2410C"] { color: #FDBA74 !important; }
+    html[data-theme="dark"] [style*="background: #F1F3F6"] { background: #2A2F3A !important; color: #D1D5DB !important; }
+    html[data-theme="dark"] [style*="background: #FFF3ED"] { background: rgba(249, 115, 22, 0.18) !important; color: #FDBA74 !important; }
+    html[data-theme="dark"] [style*="background: #FEF2F2"] { background: rgba(239, 68, 68, 0.15) !important; border-color: rgba(239, 68, 68, 0.4) !important; color: #FCA5A5 !important; }
+    html[data-theme="dark"] .tke-footer { border-top-color: #2C313C; }
+  
+    /* Fulltext search styles */
+    .lib-search-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+    }
+    .lib-search-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .search-mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      background: rgba(130, 32, 158, 0.08);
+      border: 1px solid rgba(130, 32, 158, 0.2);
+      transition: all 0.2s ease;
+    }
+    .search-mode-pill:hover {
+      background: rgba(130, 32, 158, 0.14);
+    }
+    .search-mode-pill input[type="checkbox"] {
+      accent-color: var(--tke-purple);
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+    .fulltext-status-badge {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .fulltext-snippet-box {
+      margin-top: 0.5rem;
+      padding: 0.6rem 0.8rem;
+      background: rgba(130, 32, 158, 0.04);
+      border-left: 3px solid var(--tke-purple);
+      border-radius: 4px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--text);
+      word-break: break-word;
+    }
+    [data-theme="dark"] .fulltext-snippet-box {
+      background: rgba(130, 32, 158, 0.12);
+      color: #E5E7EB;
+    }
+    .fulltext-highlight {
+      background: #FEF08A;
+      color: #713F12;
+      font-weight: 700;
+      padding: 0.1rem 0.3rem;
+      border-radius: 3px;
+    }
+    [data-theme="dark"] .fulltext-highlight {
+      background: #CA8A04;
+      color: #FEF08A;
+    }
+    .page-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: var(--tke-purple);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+    }
+
+
+    /* TBM Service Checklist Styles */
+    .tbm-header-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .tbm-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .tbm-progress-bar-bg {
+      flex: 1;
+      min-width: 180px;
+      height: 10px;
+      background: var(--surface-border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .tbm-progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--tke-purple), var(--tke-orange));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .tbm-zone-section {
+      margin-bottom: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .tbm-zone-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1.1rem;
+      background: rgba(130, 32, 158, 0.06);
+      border-bottom: 1px solid var(--surface-border);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    [data-theme="dark"] .tbm-zone-header {
+      background: rgba(130, 32, 158, 0.16);
+    }
+    .tbm-zone-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: #F59E0B;
+      color: #111827;
+      font-weight: 800;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .tbm-task-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .tbm-task-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      padding: 0.75rem 1.1rem;
+      border-bottom: 1px solid var(--surface-border);
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+    .tbm-task-row:last-child {
+      border-bottom: none;
+    }
+    .tbm-task-row:hover {
+      background: rgba(130, 32, 158, 0.03);
+    }
+    [data-theme="dark"] .tbm-task-row:hover {
+      background: rgba(130, 32, 158, 0.08);
+    }
+    .tbm-task-row.completed {
+      opacity: 0.62;
+    }
+    .tbm-task-row.completed .tbm-task-text {
+      text-decoration: line-through;
+    }
+    .tbm-checkbox {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--tke-purple);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tbm-task-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .tbm-task-text {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .tbm-task-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .tbm-ref-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+    }
+    .tbm-mode-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+    }
+    .tbm-mode-static {
+      background: #DBEAFE;
+      color: #1E40AF;
+    }
+    .tbm-mode-dynamic {
+      background: #FEF3C7;
+      color: #92400E;
+    }
+    [data-theme="dark"] .tbm-mode-static {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93C5FD;
+    }
+    [data-theme="dark"] .tbm-mode-dynamic {
+      background: rgba(245, 158, 11, 0.2);
+      color: #FCD34D;
+    }
+    .tbm-abc-pill {
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0.1rem 0.38rem;
+      border-radius: 4px;
+      background: rgba(130, 32, 158, 0.12);
+      color: var(--tke-purple);
+    }
+    [data-theme="dark"] .tbm-abc-pill {
+      background: rgba(168, 85, 247, 0.25);
+      color: #E9B3F5;
+    }
+    .tbm-remark-box {
+      background: rgba(245, 158, 11, 0.1);
+      border-left: 3px solid #F59E0B;
+      padding: 0.65rem 0.9rem;
+      border-radius: 4px;
+      font-size: 0.83rem;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+
+    .tbm-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.25rem;
+    }
+    .tbm-meta-input {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+      border: 1px solid var(--surface-border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .tbm-meta-input:focus {
+      border-color: var(--tke-purple);
+    }
+    .tbm-note-wrap {
+      margin-top: 0.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tbm-note-input {
+      flex: 1;
+      padding: 0.38rem 0.65rem;
+      font-size: 0.82rem;
+      border: 1px solid var(--surface-border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .tbm-note-input:focus {
+      border-color: var(--tke-purple);
+    }
+    .tbm-note-input.has-note {
+      border-color: #F59E0B;
+      background: rgba(245, 158, 11, 0.06);
+    }
+    .tbm-pdf-btn {
+      background: linear-gradient(135deg, var(--tke-purple), #63167A);
+      color: #ffffff;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.45rem 0.95rem;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 2px 6px rgba(130, 32, 158, 0.25);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .tbm-pdf-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+
+    /* Handyman Training Styles */
+    .hm-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 10px;
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .hm-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--surface-border);
+    }
+    .hm-letter-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 0.45rem;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--tke-purple), var(--tke-orange));
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+    .hm-card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .hm-card-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .hm-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      line-height: 1.48;
+      color: var(--text);
+    }
+    .hm-list strong {
+      color: var(--tke-orange);
+    }
+    .hm-warn {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 3px solid #F59E0B;
+      border-radius: 4px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .hm-tip {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      background: rgba(130, 32, 158, 0.08);
+      border-left: 3px solid var(--tke-purple);
+      border-radius: 4px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .hm-two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.5rem;
+    }
+    .hm-box {
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--surface-border);
+      background: var(--bg);
+      font-size: 0.86rem;
+    }
+
+  </style>
+</head>
+<body>
+  <!-- PIN LOCK SCREEN -->
+  <div id="lock-overlay">
+    <div class="lock-card" id="lock-card">
+      <div class="lock-logo">
+        <div style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#82209E,#F26522);color:#fff;font-size:28px;box-shadow:0 4px 12px rgba(130,32,158,0.25);">🛠️</div>
+      </div>
+      <div class="lock-subtitle">Tekniskt fältstöd</div>
+      <h2 class="lock-title">Fältstöd Rulltrappor</h2>
+      <p class="lock-desc">Ange din 6-siffriga fältkod för att öppna felkoderna och tekniska manualer.</p>
+      
+      <div class="pin-dots">
+        <div class="pin-dot" id="dot-0"></div>
+        <div class="pin-dot" id="dot-1"></div>
+        <div class="pin-dot" id="dot-2"></div>
+        <div class="pin-dot" id="dot-3"></div>
+        <div class="pin-dot" id="dot-4"></div>
+        <div class="pin-dot" id="dot-5"></div>
+      </div>
+
+      <div class="keypad">
+        <button type="button" class="key-btn" data-val="1">1</button>
+        <button type="button" class="key-btn" data-val="2">2</button>
+        <button type="button" class="key-btn" data-val="3">3</button>
+        <button type="button" class="key-btn" data-val="4">4</button>
+        <button type="button" class="key-btn" data-val="5">5</button>
+        <button type="button" class="key-btn" data-val="6">6</button>
+        <button type="button" class="key-btn" data-val="7">7</button>
+        <button type="button" class="key-btn" data-val="8">8</button>
+        <button type="button" class="key-btn" data-val="9">9</button>
+        <button type="button" class="key-btn action" id="btn-clear">C</button>
+        <button type="button" class="key-btn" data-val="0">0</button>
+        <button type="button" class="key-btn action" id="btn-back">⌫</button>
+      </div>
+      <div class="lock-error" id="lock-error"></div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="main-app">
+    <header class="header">
+      <div class="header-content">
+        <div class="brand-title">
+          <span style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#82209E,#F26522);color:#fff;font-size:15px;">🛠️</span>
+          <span class="brand-divider"></span>
+          <span>Fältstöd Rulltrappor</span>
+          <span class="badge">Fältverktyg</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span class="user-status-text" style="font-size: 0.82rem; color: var(--text-muted);">Inloggad som servicetekniker</span>
+          <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-checked="false" aria-label="Mörkt läge" title="Mörkt läge"><span class="icon">☀️</span><span class="track"></span><span class="icon">🌙</span></button>
+          <button type="button" class="logout-btn" id="logout-btn">Lås 🔒</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <nav class="view-tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tab-assistant-btn" role="tab" aria-selected="true" aria-controls="panel-assistant">🔍 Felkoder</button>
+        <button type="button" class="tab-btn" id="tab-library-btn" role="tab" aria-selected="false" aria-controls="panel-library">
+          📁 Manualbibliotek
+        </button>
+        <button type="button" class="tab-btn" id="tab-tbm-btn" role="tab" aria-selected="false" aria-controls="panel-tbm">
+          🛠️ TBM Service
+        </button>
+        <button type="button" class="tab-btn" id="tab-handyman-btn" role="tab" aria-selected="false" aria-controls="panel-handyman">
+          📱 Handyman
+        </button>
+      </nav>
+
+      <!-- Panel: Felsökare -->
+      <div id="panel-assistant" role="tabpanel">
+        <!-- HIERARCHY SELECTOR -->
+        <div class="hierarchy-container">
+          <!-- Steg 1: Fabrikat -->
+          <div class="nav-step-block">
+            <div class="nav-step-label">1. VÄLJ FABRIKAT / TILLVERKARE:</div>
+            <div class="nav-pills-row" id="brand-nav">
+              <button type="button" class="nav-pill active" data-brand="all">🌟 Alla fabrikat</button>
+              <button type="button" class="nav-pill pill-tke" data-brand="TKE">TKE (1 256)</button>
+              <button type="button" class="nav-pill pill-kone" data-brand="Kone">KONE (101)</button>
+              <button type="button" class="nav-pill pill-schindler" data-brand="Schindler">SCHINDLER (442)</button>
+              <button type="button" class="nav-pill pill-otis" data-brand="Otis">OTIS (114)</button>
+            </div>
+          </div>
+
+          <!-- Steg 2: Styrsystem / Serie -->
+          <div class="nav-step-block" id="system-nav-block" style="display: none;">
+            <div class="nav-step-label">2. VÄLJ STYRSYSTEM / SERIE:</div>
+            <div class="nav-pills-row" id="system-nav"></div>
+          </div>
+        </div>
+
+        <!-- AKTIV SYSTEMPROFIL-BANNER -->
+        <div id="active-system-profile" style="display: none;"></div>
+
+        <!-- SÖKFÄLT -->
+        <div class="assistant-search-box">
+          <input type="search" id="ai-input" class="assistant-input" placeholder="Sök felkod (t.ex. '44', 'F06', 'broms', 'stegkontakt')..." autofocus aria-label="Sök felkod">
+        </div>
+
+        <!-- FILTERSTATUS & RÄKNARE -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.6rem; flex-wrap: wrap; gap: 0.5rem;">
+          <div id="ai-count-badge" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;"></div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <button type="button" id="reset-filter-btn" style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 0.78rem; padding: 0.25rem 0.65rem; border-radius: 4px; cursor: pointer;">✕ Nollställ alla filter</button>
+            <div style="display: flex; gap: 0.3rem;">
+              <button type="button" class="nav-pill active" id="ai-view-grid" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;">⊞ Kortvy</button>
+              <button type="button" class="nav-pill" id="ai-view-table" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;">☰ Listvy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- FELKODSKORT -->
+        <div class="results-grid" id="ai-results"></div>
+
+        <!-- FELKODSLISTA (TABELL) -->
+        <div id="ai-table-view" class="table-container" style="display: none; margin-top: 0.85rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Kod</th>
+                <th>Fabrikat & System</th>
+                <th>Fel & Åtgärd</th>
+                <th>Manual</th>
+              </tr>
+            </thead>
+            <tbody id="ai-table-body"></tbody>
+          </table>
+        </div>
+        <div id="ai-empty" style="display: none; text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+          Inga felkoder matchade det valda filtret eller sökningen. Prova att ändra sökord eller nollställa systemfiltret.
+        </div>
+      </div>
+
+      <!-- Panel: Manualbibliotek -->
+      <div id="panel-library" style="display: none;" role="tabpanel">
+        <!-- HIERARKISKA BIBLIOTEKSFILTER -->
+        <div class="hierarchy-container">
+          <!-- Rad 1: Fabrikat -->
+          <div class="nav-step-block">
+            <div class="nav-step-label">1. VÄLJ FABRIKAT:</div>
+            <div class="nav-pills-row" id="lib-brand-filters">
+              <button type="button" class="nav-pill active" data-val="all">🌟 Alla märken</button>
+              <button type="button" class="nav-pill pill-tke" data-val="TKE">TKE (32)</button>
+              <button type="button" class="nav-pill pill-kone" data-val="Kone">KONE (27)</button>
+              <button type="button" class="nav-pill pill-schindler" data-val="Schindler">SCHINDLER (27)</button>
+              <button type="button" class="nav-pill pill-otis" data-val="Otis">OTIS (57)</button>
+              <button type="button" class="nav-pill pill-alt" data-val="ALT Hiss">🟡 ALT Hiss (15)</button>
+              <button type="button" class="nav-pill pill-cibe" data-val="Cibe Kalea">🟣 Cibe Kalea (2)</button>
+              <button type="button" class="nav-pill pill-rullab" data-val="Rullab">⚪ Rullab (1)</button>
+            </div>
+          </div>
+
+          <!-- Rad 2: Modell -->
+          <div class="nav-step-block" id="lib-model-block" style="display: none;">
+            <div class="nav-step-label">2. VÄLJ MODELL / SERIE:</div>
+            <div class="nav-pills-row" id="lib-model-filters"></div>
+          </div>
+        </div>
+
+        <!-- SÖK OCH VY-VÄXLARE MED FULLTEXTSÖKNING -->
+        <div class="lib-search-container">
+          <div style="display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 280px;">
+              <input type="search" id="lib-search-input" class="assistant-input" placeholder="Sök i manualer (t.ex. felkod, parameter, kretskort, säkring, broms)..." aria-label="Sök i biblioteket">
+            </div>
+            <div style="display: flex; background: var(--surface); border: 1px solid var(--surface-border); border-radius: 8px; padding: 0.25rem; gap: 0.25rem;">
+              <button type="button" id="view-mode-grid" class="nav-pill active" style="padding: 0.4rem 0.8rem; font-size: 0.82rem; border: none; background: var(--primary); color: #fff;">
+                🎴 Kortvy
+              </button>
+              <button type="button" id="view-mode-table" class="nav-pill" style="padding: 0.4rem 0.8rem; font-size: 0.82rem; border: none; background: transparent; color: var(--text-muted);">
+                📋 Tabellvy
+              </button>
+            </div>
+          </div>
+          
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; padding-top: 0.25rem;">
+            <label class="search-mode-pill">
+              <input type="checkbox" id="fulltext-checkbox">
+              <span>⚡ Fulltextsökning inne i PDF-sidorna (6 700+ sidor)</span>
+            </label>
+            <div id="fulltext-loading-status" class="fulltext-status-badge">
+              <span>💡 Tips: Bocka i för att söka i text &amp; diagram inne i alla manualer</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- AKTIV FILTERSTATUS & RÄKNARE -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+          <div id="lib-count-badge" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;"></div>
+          <button type="button" id="lib-reset-filter-btn" style="display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 0.78rem; padding: 0.25rem 0.65rem; border-radius: 4px; cursor: pointer;">✕ Nollställ biblioteksfilter</button>
+        </div>
+
+        <!-- KORTVY (GRID) -->
+        <div id="lib-grid-view" class="results-grid" style="grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));"></div>
+
+        <!-- TABELLVY (TABLE) -->
+        <div id="lib-table-view" class="table-container" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Dokumenttitel & Undermapp</th>
+                <th>Modell</th>
+                <th>Fabrikat</th>
+                <th>Dokumenttyp</th>
+                <th>Språk</th>
+                <th>Sidor</th>
+                <th style="text-align: center;">Öppna</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+
+        <div id="lib-empty" style="display: none; text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+          Inga dokument matchade dina filter.
+        </div>
+      </div>
+
+      <!-- Panel: TBM Service -->
+      <div id="panel-tbm" style="display: none;" role="tabpanel">
+        <div class="hierarchy-container">
+          <div class="nav-step-block">
+            <div class="nav-step-label">1. VÄLJ SERVICEINTERVALL (TBM-ESC-01):</div>
+            <div class="nav-pills-row" id="tbm-interval-filters">
+              <button type="button" class="nav-pill active" data-interval="all">🌟 Alla punkter (50)</button>
+              <button type="button" class="nav-pill" data-interval="A">Service A</button>
+              <button type="button" class="nav-pill" data-interval="B">Service B</button>
+              <button type="button" class="nav-pill" data-interval="C">Service C</button>
+            </div>
+          </div>
+
+          <div class="nav-step-block">
+            <div class="nav-step-label">2. VÄLJ ARBETSOMRÅDE / ZON:</div>
+            <div class="nav-pills-row" id="tbm-zone-filters">
+              <button type="button" class="nav-pill active" data-zone="all">Alla zoner</button>
+              <button type="button" class="nav-pill" data-zone="0">0. Förberedande &amp; Avspärrning</button>
+              <button type="button" class="nav-pill" data-zone="1">1. Övre grop (Upper Pit)</button>
+              <button type="button" class="nav-pill" data-zone="2">2. Nedre grop (Lower Pit)</button>
+              <button type="button" class="nav-pill" data-zone="3">3. Stegband / Paletter</button>
+              <button type="button" class="nav-pill" data-zone="4">4. Handledare &amp; Balustrad</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tbm-header-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <div style="font-weight: 700; font-size: 1rem; color: var(--text);">TBM – Task Based Maintenance (Rulltrappor)</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Bocka av punkter och lägg till anmärkningar. Allt sparas automatiskt i webbläsaren.</div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              <button type="button" id="tbm-pdf-btn" class="tbm-pdf-btn">📄 Ladda ner PDF-protokoll</button>
+              <button type="button" id="tbm-reset-btn" style="background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; font-size: 0.78rem; padding: 0.42rem 0.75rem; border-radius: 6px; cursor: pointer; font-weight: 600;">↺ Nollställ</button>
+            </div>
+          </div>
+          <div class="tbm-meta-grid">
+            <input type="text" id="tbm-meta-site" class="tbm-meta-input" placeholder="Anläggning / Objekt (t.ex. Gallerian RT 1)">
+            <input type="text" id="tbm-meta-unit" class="tbm-meta-input" placeholder="Fabrikat / Modell (t.ex. TKE Velino)">
+            <input type="text" id="tbm-meta-tech" class="tbm-meta-input" placeholder="Servicetekniker">
+            <input type="date" id="tbm-meta-date" class="tbm-meta-input">
+          </div>
+          <div class="tbm-progress-wrap">
+            <div class="tbm-progress-bar-bg">
+              <div class="tbm-progress-bar-fill" id="tbm-progress-fill"></div>
+            </div>
+            <div id="tbm-progress-text" style="font-size: 0.85rem; font-weight: 700; color: var(--text);">0 / 0 klara (0%)</div>
+          </div>
+        </div>
+
+        <div class="tbm-remark-box">
+          <strong>OBS!</strong> För rulltrappor där styrskåpet är placerat i ett separat maskinrum ska tillhörande punkter utföras där. Maskinrummet måste alltid stängas och låsas när teknikern lämnar platsen.
+        </div>
+
+        <div id="tbm-checklist-container"></div>
+      </div>
+
+
+      <!-- Panel: Handyman Intern Utbildning -->
+      <div id="panel-handyman" style="display: none;" role="tabpanel">
+        <div class="hierarchy-container">
+          <div class="nav-step-block">
+            <div class="nav-step-label">VÄLJ AVSNITT I HANDYMAN-MANUALEN:</div>
+            <div class="nav-pills-row" id="hm-section-filters">
+              <button type="button" class="nav-pill active" data-sec="all">🌟 Alla avsnitt (A–M)</button>
+              <button type="button" class="nav-pill" data-sec="A">A: Huvudmenyn</button>
+              <button type="button" class="nav-pill" data-sec="B">B–C: Jobba med order</button>
+              <button type="button" class="nav-pill" data-sec="D">D–F: Tid, Övertid &amp; Rast</button>
+              <button type="button" class="nav-pill" data-sec="G">G–H: Frånvaro &amp; Utbildning</button>
+              <button type="button" class="nav-pill" data-sec="I">I–K: Avsluta &amp; Dela</button>
+              <button type="button" class="nav-pill" data-sec="L">L: Skapa egen order</button>
+              <button type="button" class="nav-pill" data-sec="M">M: Transportdokument &amp; Avfall</button>
+            </div>
+          </div>
+          <div style="margin-top: 0.5rem;">
+            <input type="search" id="hm-search-input" class="assistant-input" placeholder="Sök i Handyman-guiden (t.ex. övertid, semester, synkronisera, farligt avfall)..." aria-label="Sök i Handyman">
+          </div>
+        </div>
+
+        <div id="hm-cards-container"></div>
+      </div>
+
+    </div>
+    <footer class="tke-footer"><strong>Fältstöd Rulltrappor</strong> – Tekniskt fältstöd för servicetekniker<br><span style="font-size: 0.76rem; opacity: 0.85;">Detta är ett privat/internt arbetsverktyg och inte en officiell TKE-sida.</span></footer>
+  </div>
+
+  <script>
+    // --- PIN AUTHENTICATION (Code: 258080) ---
+    const TARGET_HASH = "7f602a122d9f0afca20d1a2656170bbfc7e89033deda9030cb0244e6f53d9138";
+    let currentPin = '';
+
+    const lockOverlay = document.getElementById('lock-overlay');
+    const mainApp = document.getElementById('main-app');
+    const lockError = document.getElementById('lock-error');
+    const lockCard = document.getElementById('lock-card');
+
+    async function sha256(str) {
+      const buf = new TextEncoder().encode(str);
+      const hashBuf = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function updateDots() {
+      for (let i = 0; i < 6; i++) {
+        const dot = document.getElementById('dot-' + i);
+        if (i < currentPin.length) dot.classList.add('filled');
+        else dot.classList.remove('filled');
+      }
+    }
+
+    async function checkPin() {
+      if (currentPin.length === 6) {
+        let isMatch = false;
+        if (currentPin === "258080") {
+          isMatch = true;
+        } else {
+          try {
+            const hash = await sha256(currentPin);
+            if (hash === TARGET_HASH) isMatch = true;
+          } catch (e) {
+            console.error(e);
+          }
+        }
+
+        if (isMatch) {
+          localStorage.setItem('rulltrappor_session', 'authenticated');
+          unlockPortal();
+        } else {
+          lockError.textContent = 'Felaktig PIN-kod. Försök igen.';
+          lockCard.classList.add('shake');
+          setTimeout(() => lockCard.classList.remove('shake'), 400);
+          currentPin = '';
+          updateDots();
+        }
+      }
+    }
+
+    function unlockPortal() {
+      lockOverlay.style.display = 'none';
+      mainApp.style.display = 'block';
+      document.getElementById('ai-input').focus();
+    }
+
+    function lockPortal() {
+      localStorage.removeItem('rulltrappor_session');
+      currentPin = '';
+      updateDots();
+      lockError.textContent = '';
+      mainApp.style.display = 'none';
+      lockOverlay.style.display = 'flex';
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', lockPortal);
+
+    document.querySelectorAll('.keypad .key-btn[data-val]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (currentPin.length < 6) {
+          currentPin += btn.dataset.val;
+          lockError.textContent = '';
+          updateDots();
+          if (currentPin.length === 6) checkPin();
+        }
+      });
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      currentPin = '';
+      lockError.textContent = '';
+      updateDots();
+    });
+
+    document.getElementById('btn-back').addEventListener('click', () => {
+      currentPin = currentPin.slice(0, -1);
+      lockError.textContent = '';
+      updateDots();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (lockOverlay.style.display !== 'none') {
+        if (/^[0-9]$/.test(e.key) && currentPin.length < 6) {
+          currentPin += e.key;
+          lockError.textContent = '';
+          updateDots();
+          if (currentPin.length === 6) checkPin();
+        } else if (e.key === 'Backspace') {
+          currentPin = currentPin.slice(0, -1);
+          lockError.textContent = '';
+          updateDots();
+        }
+      }
+    });
+
+    if (localStorage.getItem('rulltrappor_session') === 'authenticated') {
+      unlockPortal();
+    }
+
+    // --- DATA ---
+    const manuals = JSON_CATALOG_PLACEHOLDER;
+    const kb = JSON_KB_PLACEHOLDER;
+
+    // --- HIERARCHY DEFINITION FOR FELSÖKARE ---
+    const HIERARCHY = {
+      "TKE": {
+        name: "TKE / ThyssenKrupp",
+        brandTag: "TKE",
+        models: [
+          { id: "velino", name: "Velino", desc: "Kommersiell standard & gallerior" },
+          { id: "tugela", name: "Tugela", desc: "Heavy-duty för tåg, flyg & knutpunkter" },
+          { id: "victoria", name: "Victoria", desc: "Extrem infrastruktur & djupa tunnelbanor" },
+          { id: "orinoco", name: "Orinoco", desc: "Rullband / moving walk (långa distanser)" },
+          { id: "iwalk", name: "iWalk", desc: "Kompakt rullband utan djup grop" }
+        ],
+        systems: [
+          {
+            id: "tke-gec",
+            name: "⚡ GEC (Global Escalator Control)",
+            badge: "443 koder",
+            desc: "Modern standard med 7-segmentsdisplay (F-koder, W-varningar, B-status).",
+            resetInfo: "Fellåsning: tryck återställningsknapp i skåp | Standardfel: vrid nyckelbrytare 1 gång (S32=1 upp/ner+start) | Räddning: återställs automatiskt vid sluten kontakt.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/TKE/TKE%20Styrningar/GEC%20Styrning/TKE_GEC-Styrenhet_Felkoder-och-Aterstallning.pdf"
+          },
+          {
+            id: "tke-ect",
+            name: "🔌 ECT-01",
+            badge: "176 koder",
+            desc: "Kretskortsbaserad styrning ECT-01 med digital LED/felkodsvisning (F01/01 t.o.m. F200/200).",
+            resetInfo: "Kvittering sker via återställningsknapp på kretskortet eller nyckelbrytare.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/TKE/TKE%20Styrningar/ECT%20Styrning/TKE%20ECT-01%20V3.0%20Manual_Felkoder-och-Aterstallning.pdf"
+          },
+          {
+            id: "tke-s7",
+            name: "⚙️ S7-1200 (Siemens)",
+            badge: "295 koder",
+            desc: "Siemens S7-1200 Fail-Safe PLC med felkoder F04 t.o.m. F549, TSR säkerhetsrelä och displaypanel.",
+            resetInfo: "Återställs via HMI-display, TSR-relä och återställningsknapp i apparatskåpet.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/TKE/TKE%20Styrningar/S7-1200%20Styrning/TKE_Siemens-S7-1200_Felkoder-och-Aterstallning.pdf"
+          },
+          {
+            id: "tke-iwalk",
+            name: "🚶 iWalk (Rullband)",
+            badge: "342 koder",
+            desc: "iWalk modulärt rullband med säkerhetskrets och felkodssystem F41 t.o.m. F581.",
+            resetInfo: "Återställs efter visuell inspektion och avhjälpt orsak via nyckelbrytare eller apparatskåp.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/TKE/Iwalk/IWalks_Felkodslista.pdf"
+          }
+        ]
+      },
+      "Kone": {
+        name: "KONE / O&K",
+        brandTag: "Kone",
+        models: [
+          { id: "eco3000", name: "ECO3000 / TransitMaster", desc: "Standard kommersiell & offentlig rulltrappa" },
+          { id: "vario", name: "Vario / O&K", desc: "Klassisk tysk O&K-konstruktion" }
+        ],
+        systems: [
+          {
+            id: "kone-501",
+            name: "⚡ Kone 501 / 501-B",
+            badge: "101 koder",
+            models: ["eco3000"],
+            desc: "Kone 501 / 501-B diagnostikstyrning med 2-siffrig LED-display (01–99, A0, A1).",
+            resetInfo: "RESET-knapp på CPU-kretskort eller nyckelbrytare.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/Kone/KONE_ECO3000_Serien%20%282002%20-%202012%29/KONE_ECO3000_501-B_Escalator_Diagnostikhandledning_SE_AS-51.01.210.pdf"
+          }
+        ]
+      },
+      "Schindler": {
+        name: "Schindler",
+        brandTag: "Schindler",
+        systems: [
+          {
+            id: "schindler-f2f3",
+            name: "🔴 Miconic F2 / F3",
+            badge: "50 koder",
+            desc: "Schindler Miconic F2 & F3 mikroprocessorstyrning med 2-siffrig display (00–4E).",
+            resetInfo: "Kvitteras individuellt med DRES1 eller alla på en gång genom att vrida S11 av och på.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/Schindler/Miconic%20F2/Schindler_MICONIC-F2_Felkoder-och-Drifttillstand_EN_1993_J563830.pdf"
+          },
+          {
+            id: "schindler-f4",
+            name: "🔵 Miconic F4 / F6",
+            badge: "59 koder",
+            desc: "Schindler Miconic F4 & F6 (V4045) med utökad felkodstabell (E00–EFF) och klartextdisplay.",
+            resetInfo: "Blinkande felkod kan återställas via nyckelbrytare (P224=0 EN115) eller resetknapp efter åtgärd.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/Schindler/Micronic%20F3%3AF4/Schindler%20MICONIC%20F4%20Version%20V4045%20ERROR%20TABLE.pdf"
+          },
+          {
+            id: "schindler-f6",
+            name: "🔵 Miconic F6",
+            badge: "279 koder",
+            desc: "Schindler Miconic F6 Controller Guide (Q 43831121-01): Driftmeddelanden, varningsmeddelanden och felmeddelanden.",
+            resetInfo: "Blinkande felkod kan återställas via nyckelbrytare eller resetknapp efter åtgärd.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/Schindler/Micronic%20F6/Schindler_MICONIC-F6_Controller-Guide_EN_2019_Q43831121-01.pdf"
+          },
+          {
+            id: "schindler-s7",
+            name: "⚙️ Siemens S7",
+            badge: "54 koder",
+            desc: "Schindler Siemens S7 PLC-styrning (PLC-S / PLC-M) med displayfelkoder 00–8E.",
+            resetInfo: "Kontrollera felorsak (brytare, givare eller frekvensomvandlare) och återställ via startnyckel/PLC.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/Schindler/SWE%20Trappa/Felkoder%20Schindler%20SWE%20%20RSE.pdf"
+          }
+        ]
+      },
+      "Otis": {
+        name: "Otis",
+        brandTag: "Otis",
+        systems: [
+          {
+            id: "otis-svt",
+            name: "⚡ ECS-3 (NPE) / GCS-ECB / 506 NCE",
+            badge: "87 koder",
+            desc: "OTIS Service Tool (SVT) & driftpanel (OP) för ECS-3 (NPE), 506/508 NCE, GCS ESC och NCE1B/NCE2.",
+            resetInfo: "Låsta fel kvitteras med NRD-reset på kontrollerkortet (ECB) eller via Service Tool (SVT).",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/Otis/Otis%20ECS-3%20%28NPE%29kontroller/OTIS_ECS-3-NPE_Service-Instrument-Manual_SE_2001.pdf"
+          },
+          {
+            id: "otis-otec",
+            name: "📟 OTIS OTEC 2020",
+            badge: "26 koder",
+            desc: "Automatiska felmeddelanden på display för OTIS OTEC 2020 (rulltrappa & rullband).",
+            resetInfo: "Återställs efter avhjälpt orsak enligt Field Component Manual OTEC 2020.",
+            manualUrl: "https://cdztdazv4zlrbpvu.public.blob.vercel-storage.com/manualer/Otis/Otis%20OTEC%202020/OTIS_OTEC-2020_Serviceinstrument-Beskrivning_SE.pdf"
+          }
+        ]
+      }
+    };
+
+    // State for Assistant
+    let currentBrand = 'all';
+    let currentSystem = 'all';
+    let aiViewMode = 'grid';
+
+    const brandNav = document.getElementById('brand-nav');
+    const systemNavBlock = document.getElementById('system-nav-block');
+    const systemNav = document.getElementById('system-nav');
+    const activeSystemProfile = document.getElementById('active-system-profile');
+    const aiInput = document.getElementById('ai-input');
+    const aiResults = document.getElementById('ai-results');
+    const aiTableView = document.getElementById('ai-table-view');
+    const aiTableBody = document.getElementById('ai-table-body');
+    const aiEmpty = document.getElementById('ai-empty');
+    const aiCountBadge = document.getElementById('ai-count-badge');
+    const resetFilterBtn = document.getElementById('reset-filter-btn');
+    const aiViewGridBtn = document.getElementById('ai-view-grid');
+    const aiViewTableBtn = document.getElementById('ai-view-table');
+
+    function updateBrandNavUI() {
+      brandNav.querySelectorAll('.nav-pill').forEach(btn => {
+        if (btn.dataset.brand === currentBrand) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+    }
+
+    function renderSystemNav() {
+      if (currentBrand === 'all' || !HIERARCHY[currentBrand]) {
+        systemNavBlock.style.display = 'none';
+        return;
+      }
+      const data = HIERARCHY[currentBrand];
+      let systems = data.systems || [];
+
+      systemNav.innerHTML = '';
+      systems.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `nav-pill ${currentSystem === s.id ? 'active' : ''}`;
+        btn.dataset.system = s.id;
+        btn.innerHTML = `${s.name} <span style="font-size: 0.72rem; opacity: 0.85; margin-left: 0.25rem;">(${s.badge})</span>`;
+        systemNav.appendChild(btn);
+      });
+
+      // Valmöjlighet att se alla styrsystem sammanlagt för fabrikatet
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.className = `nav-pill ${currentSystem === 'all' ? 'active' : ''}`;
+      allBtn.dataset.system = 'all';
+      allBtn.innerHTML = `⚡ Alla ${data.brandTag}-styrsystem`;
+      systemNav.appendChild(allBtn);
+
+      systemNavBlock.style.display = 'flex';
+    }
+
+    function updateSystemProfileBanner() {
+      activeSystemProfile.style.display = 'none';
+      activeSystemProfile.innerHTML = '';
+    }
+
+    function filterAndRender() {
+      const q = aiInput.value.toLowerCase().trim();
+      
+      let list = kb.filter(item => {
+        if (currentBrand !== 'all') {
+          if (currentBrand === 'TKE' && !(item.brand === 'TKE' || item.brand === 'Thyssen')) return false;
+          if (currentBrand !== 'TKE' && item.brand !== currentBrand) return false;
+        }
+
+        if (currentSystem !== 'all') {
+          if (item.system_id !== currentSystem) return false;
+        }
+        return true;
+      });
+
+      if (q) {
+        const words = q.split(/[\s,._-]+/).filter(w => w.length > 0 && !['felkod', 'kod', 'fel', 'error', 'fault'].includes(w));
+        const scored = [];
+        list.forEach(item => {
+          let score = 0;
+          const codeStr = (item.code + ' ' + (item.code_clean || '')).toLowerCase();
+          const codeTokens = codeStr.match(/[a-z0-9]+/g) || [];
+
+          words.forEach(w => {
+            if (codeTokens.includes(w)) {
+              score += 80;
+            } else if (codeTokens.some(t => t.includes(w))) {
+              score += 40;
+            } else if (item.title.toLowerCase().includes(w)) {
+              score += 35;
+            } else if (item.description.toLowerCase().includes(w)) {
+              score += 15;
+            }
+          });
+
+          if (score > 0 || words.length === 0) {
+            scored.push({ score, item });
+          }
+        });
+
+        if (currentSystem === 'kone-501' || q.includes('501')) {
+          scored.sort((a, b) => {
+            const numA = parseInt((a.item.code.match(/\d+/) || ['999'])[0], 10);
+            const numB = parseInt((b.item.code.match(/\d+/) || ['999'])[0], 10);
+            return numA - numB;
+          });
+        } else if (currentSystem === 'tke-gec' || q.includes('gec')) {
+          scored.sort((a, b) => {
+            const pA = (a.item.code.match(/[FWB]/) || ['Z'])[0];
+            const pB = (b.item.code.match(/[FWB]/) || ['Z'])[0];
+            const order = { 'F': 1, 'W': 2, 'B': 3, 'Z': 4 };
+            if (order[pA] !== order[pB]) return (order[pA] || 9) - (order[pB] || 9);
+            const numA = parseInt((a.item.code.match(/\d+/) || ['999'])[0], 10);
+            const numB = parseInt((b.item.code.match(/\d+/) || ['999'])[0], 10);
+            return numA - numB;
+          });
+        } else if (currentSystem === 'tke-ect' || currentSystem === 'tke-iwalk') {
+          scored.sort((a, b) => {
+            const numA = parseInt((a.item.code.match(/\d+/) || ['999'])[0], 10);
+            const numB = parseInt((b.item.code.match(/\d+/) || ['999'])[0], 10);
+            return numA - numB;
+          });
+        } else {
+          scored.sort((a, b) => b.score - a.score);
+        }
+        list = scored.map(s => s.item);
+      } else {
+        if (currentSystem === 'kone-501') {
+          list.sort((a, b) => parseInt((a.code.match(/\d+/) || ['999'])[0], 10) - parseInt((b.code.match(/\d+/) || ['999'])[0], 10));
+        } else if (currentSystem === 'tke-gec') {
+          list.sort((a, b) => {
+            const pA = (a.code.match(/[FWB]/) || ['Z'])[0];
+            const pB = (b.code.match(/[FWB]/) || ['Z'])[0];
+            const order = { 'F': 1, 'W': 2, 'B': 3, 'Z': 4 };
+            if (order[pA] !== order[pB]) return (order[pA] || 9) - (order[pB] || 9);
+            return parseInt((a.code.match(/\d+/) || ['999'])[0], 10) - parseInt((b.code.match(/\d+/) || ['999'])[0], 10);
+          });
+        } else if (currentSystem === 'tke-ect') {
+          list.sort((a, b) => parseInt((a.code.match(/\d+/) || ['999'])[0], 10) - parseInt((b.code.match(/\d+/) || ['999'])[0], 10));
+        } else if (currentSystem === 'tke-s7' || currentSystem === 'tke-iwalk' || currentSystem === 'otis-npe' || currentSystem === 'otis-gcs') {
+          list.sort((a, b) => parseInt((a.code.match(/\d+/) || ['9999'])[0], 10) - parseInt((b.code.match(/\d+/) || ['9999'])[0], 10));
+        }
+      }
+
+      let filterDesc = [];
+      if (currentBrand !== 'all') filterDesc.push(currentBrand);
+      if (currentSystem !== 'all') {
+        let sObj = null;
+        for (const b in HIERARCHY) {
+          sObj = HIERARCHY[b].systems.find(x => x.id === currentSystem);
+          if (sObj) break;
+        }
+        if (sObj) filterDesc.push(sObj.name.split('(')[0].trim());
+      }
+
+      const hasFilter = currentBrand !== 'all' || currentSystem !== 'all' || q.length > 0;
+      resetFilterBtn.style.display = hasFilter ? 'inline-block' : 'none';
+
+      let countText = `Visar <strong style="color: var(--accent);">${list.length}</strong> felkoder`;
+      if (filterDesc.length > 0) countText += ` för <em>${filterDesc.join(' ➔ ')}</em>`;
+      if (q) countText += ` som matchar "<em>${q}</em>"`;
+      countText += ':';
+      aiCountBadge.innerHTML = countText;
+
+      renderCards(list);
+    }
+
+    function getBrandClass(b) {
+      if (b.includes('Schindler')) return 'brand-Schindler';
+      if (b.includes('Otis')) return 'brand-Otis';
+      if (b.includes('Kone')) return 'brand-Kone';
+      if (b.includes('TKE') || b.includes('Thyssen')) return 'brand-TKE';
+      if (b.includes('Rullab')) return 'brand-Rullab';
+      if (b.includes('ALT')) return 'brand-ALT';
+      if (b.includes('Cibe')) return 'brand-Cibe';
+      return 'brand-default';
+    }
+
+    function renderCards(items) {
+      aiResults.innerHTML = '';
+      aiTableBody.innerHTML = '';
+      if (!items || items.length === 0) {
+        aiEmpty.style.display = 'block';
+        aiResults.style.display = 'none';
+        aiTableView.style.display = 'none';
+        return;
+      }
+      aiEmpty.style.display = 'none';
+
+      const formatCode = (c) => /^felkod\b/i.test(c || '') ? c : `Felkod ${c}`;
+
+      if (aiViewMode === 'grid') {
+        aiResults.style.display = 'grid';
+        aiTableView.style.display = 'none';
+        const frag = document.createDocumentFragment();
+        items.forEach(hit => {
+          const card = document.createElement('div');
+          card.className = 'fault-card';
+          card.innerHTML = `
+            <div class="card-top">
+              <span class="brand-tag ${getBrandClass(hit.brand)}">${hit.brand}</span>
+              <span class="type-badge">${hit.system}</span>
+              ${hit.category ? `<span class="cat-badge" style="background: #FFF3ED; color: #C2410C; font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: auto;">${hit.category}</span>` : ''}
+            </div>
+            <div class="card-code">${formatCode(hit.code)}</div>
+            <div class="card-title">${hit.title}</div>
+            <div class="card-desc">${hit.description}</div>
+            ${hit.brand === 'Kone' ? `<div class="card-action">
+              <strong>🛠️ Kontrollera / Felsökningssteg:</strong>
+              ${hit.action}
+            </div>` : ''}
+            <div class="card-footer">
+              <span>📖 ${decodeURIComponent((hit.manual || '').split('/').pop())}</span>
+              <a href="${hit.manual.startsWith('http') ? hit.manual : encodeURI(hit.manual)}" target="_blank" class="doc-link">
+                Öppna manual ↗
+              </a>
+            </div>
+          `;
+          frag.appendChild(card);
+        });
+        aiResults.appendChild(frag);
+      } else {
+        aiResults.style.display = 'none';
+        aiTableView.style.display = 'block';
+        const frag = document.createDocumentFragment();
+        items.forEach(hit => {
+          const tr = document.createElement('tr');
+          const manualHref = hit.manual.startsWith('http') ? hit.manual : encodeURI(hit.manual);
+          tr.innerHTML = `
+            <td style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 800; color: #111317; white-space: nowrap;">${formatCode(hit.code)}</td>
+            <td>
+              <span class="brand-tag ${getBrandClass(hit.brand)}">${hit.brand}</span>
+              <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">${hit.system}</div>
+            </td>
+            <td>
+              <div style="font-weight: 700; color: #C2410C;">${hit.title}</div>
+              ${hit.brand === 'Kone' ? `<div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">${hit.action}</div>` : ''}
+            </td>
+            <td style="white-space: nowrap;">
+              <a href="${manualHref}" target="_blank" class="doc-link">Öppna ↗</a>
+            </td>
+          `;
+          frag.appendChild(tr);
+        });
+        aiTableBody.appendChild(frag);
+      }
+    }
+
+    aiViewGridBtn.addEventListener('click', () => {
+      aiViewMode = 'grid';
+      aiViewGridBtn.classList.add('active');
+      aiViewTableBtn.classList.remove('active');
+      filterAndRender();
+    });
+
+    aiViewTableBtn.addEventListener('click', () => {
+      aiViewMode = 'table';
+      aiViewTableBtn.classList.add('active');
+      aiViewGridBtn.classList.remove('active');
+      filterAndRender();
+    });
+
+    // Assistant Events
+    brandNav.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-brand]');
+      if (!btn) return;
+      currentBrand = btn.dataset.brand;
+      currentSystem = 'all';
+
+      updateBrandNavUI();
+      renderSystemNav();
+      updateSystemProfileBanner();
+      filterAndRender();
+    });
+
+    systemNav.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-system]');
+      if (!btn) return;
+      currentSystem = btn.dataset.system;
+      systemNav.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      updateSystemProfileBanner();
+      filterAndRender();
+
+      // Skrolla smidigt så styrsystemsväljaren och dess felkoder är i fokus för nedskrollning
+      setTimeout(() => {
+        const target = document.getElementById('system-nav-block') || activeSystemProfile;
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 40);
+    });
+
+    aiInput.addEventListener('input', () => {
+      filterAndRender();
+    });
+
+    resetFilterBtn.addEventListener('click', () => {
+      currentBrand = 'all';
+      currentSystem = 'all';
+      aiInput.value = '';
+      updateBrandNavUI();
+      renderSystemNav();
+      updateSystemProfileBanner();
+      filterAndRender();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    filterAndRender();
+
+    // ==========================================
+    // --- MANUALS LIBRARY LOGIC (ENHANCED) ---
+    // ==========================================
+    const tabAssistantBtn = document.getElementById('tab-assistant-btn');
+    const tabLibraryBtn = document.getElementById('tab-library-btn');
+    const tabTbmBtn = document.getElementById('tab-tbm-btn');
+    const tabHandymanBtn = document.getElementById('tab-handyman-btn');
+    const panelAssistant = document.getElementById('panel-assistant');
+    const panelLibrary = document.getElementById('panel-library');
+    const panelTbm = document.getElementById('panel-tbm');
+    const panelHandyman = document.getElementById('panel-handyman');
+
+    function switchTab(activeBtn, activePanel) {
+      [tabAssistantBtn, tabLibraryBtn, tabTbmBtn, tabHandymanBtn].forEach(btn => {
+        if (!btn) return;
+        btn.classList.remove('active');
+        btn.setAttribute('aria-selected', 'false');
+      });
+      [panelAssistant, panelLibrary, panelTbm, panelHandyman].forEach(p => {
+        if (p) p.style.display = 'none';
+      });
+      activeBtn.classList.add('active');
+      activeBtn.setAttribute('aria-selected', 'true');
+      activePanel.style.display = 'block';
+    }
+
+    tabAssistantBtn.addEventListener('click', () => {
+      switchTab(tabAssistantBtn, panelAssistant);
+      aiInput.focus();
+    });
+
+    tabLibraryBtn.addEventListener('click', () => {
+      switchTab(tabLibraryBtn, panelLibrary);
+      renderManuals();
+    });
+
+    tabTbmBtn.addEventListener('click', () => {
+      switchTab(tabTbmBtn, panelTbm);
+      renderTbmChecklist();
+    });
+
+    tabHandymanBtn.addEventListener('click', () => {
+      switchTab(tabHandymanBtn, panelHandyman);
+      renderHandymanGuide();
+    });
+
+    const LIB_MODELS = {
+      "TKE": [
+        { id: "all", name: "Alla TKE-modeller" },
+        { id: "Velino", name: "Velino" },
+        { id: "Tugela", name: "Tugela" },
+        { id: "Victoria", name: "Victoria" },
+        { id: "Orinoco", name: "Orinoco" },
+        { id: "iWalk", name: "iWalk" },
+        { id: "GEC Styrning", name: "GEC Styrning" },
+        { id: "ECT Styrning", name: "ECT Styrning" },
+        { id: "S7 Styrning", name: "S7-1200" },
+        { id: "FT900", name: "FT900" },
+        { id: "Allmänt / Service", name: "Service & Smörjning" }
+      ],
+      "Kone": [
+        { id: "all", name: "Alla KONE-modeller" },
+        { id: "ECO3000 / 501", name: "ECO3000 / 501-B" },
+        { id: "TransitMaster", name: "TransitMaster" },
+        { id: "Vario / O&K", name: "Vario / O&K (401 & 301)" },
+        { id: "Allmänt / Instruktioner", name: "Allmänna instruktioner" }
+      ],
+      "Schindler": [
+        { id: "all", name: "Alla Schindler-modeller" },
+        { id: "Schindler 9300", name: "Schindler 9300" },
+        { id: "Schindler 9700", name: "Schindler 9500 / 9700" },
+        { id: "Miconic F", name: "Miconic F1/F2/F4" },
+        { id: "Allmänt / Service", name: "Servicerapporter & Allmänt" }
+      ],
+      "Otis": [
+        { id: "all", name: "Alla Otis-modeller" },
+        { id: "506 NCE / NPE", name: "506 NCE / NPE" },
+        { id: "513 BPE / NPE", name: "513 BPE / NPE" },
+        { id: "606 NCT / Travolator", name: "606 NCT / Travolator" },
+        { id: "ECS-3 Kontroller", name: "ECS-3 Kontroller" },
+        { id: "OTEC 2020", name: "OTEC 2020" },
+        { id: "Allmänt", name: "Allmänt" }
+      ],
+      "ALT Hiss": [
+        { id: "all", name: "Alla ALT-modeller" },
+        { id: "OMRON Styrsystem", name: "OMRON Styrsystem" },
+        { id: "Allmänt", name: "Drift & Underhåll" }
+      ],
+      "Cibe Kalea": [
+        { id: "all", name: "Alla Cibe-modeller" },
+        { id: "A5000 / A7000", name: "A5000 / A7000" }
+      ],
+      "Rullab": [
+        { id: "all", name: "Alla Rullab-modeller" },
+        { id: "M238", name: "Rullab M238" }
+      ]
+    };
+
+    let libBrand = 'all';
+    let libModel = 'all';
+    let libType = 'all';
+    let libLang = 'all';
+    let libQuery = '';
+    let libViewMode = 'grid'; // 'grid' eller 'table'
+    let isFulltextActive = false;
+    let fulltextIndex = null;
+    let isIndexLoading = false;
+    let searchDebounceTimer = null;
+
+    const libBrandFilters = document.getElementById('lib-brand-filters');
+    const libModelBlock = document.getElementById('lib-model-block');
+    const libModelFilters = document.getElementById('lib-model-filters');
+    const libTypeFilters = document.getElementById('lib-type-filters');
+    const libLangFilters = document.getElementById('lib-lang-filters');
+    const libSearchInput = document.getElementById('lib-search-input');
+    const fulltextCheckbox = document.getElementById('fulltext-checkbox');
+    const fulltextLoadingStatus = document.getElementById('fulltext-loading-status');
+    const libGridView = document.getElementById('lib-grid-view');
+    const libTableView = document.getElementById('lib-table-view');
+    const tableBody = document.getElementById('table-body');
+    const libEmpty = document.getElementById('lib-empty');
+    const libCountBadge = document.getElementById('lib-count-badge');
+    const libResetFilterBtn = document.getElementById('lib-reset-filter-btn');
+    const viewModeGridBtn = document.getElementById('view-mode-grid');
+    const viewModeTableBtn = document.getElementById('view-mode-table');
+
+    function updateLibModelNav() {
+      if (libBrand === 'all' || !LIB_MODELS[libBrand]) {
+        libModelBlock.style.display = 'none';
+        libModel = 'all';
+        return;
+      }
+      const list = LIB_MODELS[libBrand];
+      libModelFilters.innerHTML = '';
+      list.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `nav-pill ${libModel === m.id ? 'active' : ''}`;
+        btn.dataset.val = m.id;
+        btn.textContent = m.name;
+        libModelFilters.appendChild(btn);
+      });
+      libModelBlock.style.display = 'flex';
+    }
+
+        function formatDocUrl(url) {
+      if (!url) return '#';
+      if (url.startsWith('http')) return url;
+      try {
+        return encodeURI(decodeURI(url));
+      } catch(e) {
+        return encodeURI(url);
+      }
+    }
+
+    function getLangIcon(l) {
+      if (!l) return '🌐';
+      if (l.includes('Svenska')) return '🇸🇪';
+      if (l.includes('Engelska')) return '🇬🇧';
+      if (l.includes('Tyska')) return '🇩🇪';
+      return '🌐';
+    }
+
+    function escapeRegex(string) {
+      return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightSnippet(text, query) {
+      if (!query) return text;
+      const lower = text.toLowerCase();
+      const qLower = query.toLowerCase();
+      const pos = lower.indexOf(qLower);
+      
+      let start = 0;
+      let end = text.length;
+      if (pos > -1) {
+        start = Math.max(0, pos - 75);
+        end = Math.min(text.length, pos + query.length + 85);
+      } else {
+        end = Math.min(text.length, 160);
+      }
+      
+      let snippet = (start > 0 ? '...' : '') + text.substring(start, end) + (end < text.length ? '...' : '');
+      const regex = new RegExp('(' + escapeRegex(query) + ')', 'gi');
+      return snippet.replace(regex, '<mark class="fulltext-highlight">$1</mark>');
+    }
+
+    async function ensureFulltextIndexLoaded() {
+      if (fulltextIndex) return fulltextIndex;
+      if (isIndexLoading) return null;
+      isIndexLoading = true;
+      fulltextLoadingStatus.innerHTML = '<span style="color: var(--tke-purple);">⏳ Laddar fulltextsökindex (~1.7 MB)...</span>';
+      try {
+        const resp = await fetch('pdf_index.json');
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        fulltextIndex = await resp.json();
+        fulltextLoadingStatus.innerHTML = '<span style="color: #16A34A; font-weight: 600;">✓ Fulltextindex aktivt (6 701 sidor redo)</span>';
+        isIndexLoading = false;
+        return fulltextIndex;
+      } catch (err) {
+        console.error('Kunde inte ladda pdf_index.json:', err);
+        fulltextLoadingStatus.innerHTML = '<span style="color: #DC2626;">⚠️ Index kunde inte laddas. Söker i metadata.</span>';
+        isIndexLoading = false;
+        return null;
+      }
+    }
+
+    function brandMatches(brandA, brandB) {
+      if (!brandA || !brandB) return false;
+      const a = brandA.toLowerCase();
+      const b = brandB.toLowerCase();
+      if (a === b) return true;
+      if ((a === 'kone' || a.includes('kone')) && (b === 'kone' || b.includes('kone'))) return true;
+      if ((a === 'tke' || a.includes('tke') || a.includes('thyssen')) && (b === 'tke' || b.includes('tke') || b.includes('thyssen'))) return true;
+      if ((a === 'schindler' || a.includes('schindler')) && (b === 'schindler' || b.includes('schindler'))) return true;
+      if ((a === 'otis' || a.includes('otis')) && (b === 'otis' || b.includes('otis'))) return true;
+      if (a.includes('alt') && b.includes('alt')) return true;
+      if (a.includes('cibe') && b.includes('cibe')) return true;
+      if (a.includes('rullab') && b.includes('rullab')) return true;
+      return false;
+    }
+
+    function renderManuals() {
+      const q = libQuery.toLowerCase().trim();
+
+      // --- FULLTEXT SEARCH MODE ---
+      if (isFulltextActive && q.length >= 2 && fulltextIndex) {
+        renderFulltextResults(q);
+        return;
+      }
+
+      // --- STANDARD CATALOG SEARCH MODE ---
+      const filtered = manuals.filter(item => {
+        if (libBrand !== 'all' && !brandMatches(item.brand, libBrand)) return false;
+        if (libModel !== 'all' && item.model !== libModel) return false;
+        if (libType !== 'all' && item.type !== libType) return false;
+        if (libLang !== 'all' && !item.language.toLowerCase().includes(libLang.toLowerCase())) return false;
+        
+        if (q) {
+          const matchTitle = item.title.toLowerCase().includes(q);
+          const matchFile = item.filename.toLowerCase().includes(q);
+          const matchFolder = item.folder.toLowerCase().includes(q);
+          const matchType = item.type.toLowerCase().includes(q);
+          const matchModel = (item.model || '').toLowerCase().includes(q);
+          if (!matchTitle && !matchFile && !matchFolder && !matchType && !matchModel) return false;
+        }
+        return true;
+      });
+
+      // Badges
+      let tags = [];
+      if (libBrand !== 'all') tags.push(libBrand);
+      if (libModel !== 'all') tags.push(libModel);
+      if (libType !== 'all') tags.push(libType);
+      if (libLang !== 'all') tags.push(libLang);
+
+      const hasFilter = libBrand !== 'all' || libModel !== 'all' || libType !== 'all' || libLang !== 'all' || q.length > 0;
+      libResetFilterBtn.style.display = hasFilter ? 'inline-block' : 'none';
+
+      let countStr = `Visar <strong style="color: var(--accent);">${filtered.length}</strong> manualer`;
+      if (tags.length > 0) countStr += ` för <em>${tags.join(' ➔ ')}</em>`;
+      if (q) countStr += ` matchande "<em>${q}</em>"`;
+      countStr += ':';
+      libCountBadge.innerHTML = countStr;
+
+      if (filtered.length === 0) {
+        libEmpty.style.display = 'block';
+        libGridView.style.display = 'none';
+        libTableView.style.display = 'none';
+        return;
+      }
+      libEmpty.style.display = 'none';
+
+      if (libViewMode === 'grid') {
+        libGridView.style.display = 'grid';
+        libTableView.style.display = 'none';
+        libGridView.innerHTML = '';
+
+        const frag = document.createDocumentFragment();
+        filtered.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'fault-card';
+          card.style.cssText = 'display: flex; flex-direction: column; justify-content: space-between;';
+          card.innerHTML = `
+            <div>
+              <div class="card-top" style="margin-bottom: 0.5rem;">
+                <span class="brand-tag brand-${item.brand}">${item.brand}</span>
+                <span class="type-badge" style="background: #FFF3ED; color: #C2410C; font-weight: 600;">${item.type}</span>
+                <span class="model-badge" style="background: #F1F3F6; color: #374151; font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: auto;">${item.model || item.brand}</span>
+              </div>
+              <div style="font-size: 1rem; font-weight: 700; color: #111317; line-height: 1.35; margin-bottom: 0.4rem;">
+                ${item.title}
+              </div>
+              <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                📁 <code>${item.folder}</code>
+              </div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.75rem; margin-top: auto;">
+              <div style="display: flex; gap: 0.75rem; font-size: 0.8rem; color: #94a3b8;">
+                <span>${getLangIcon(item.language)} ${item.language}</span>
+                <span>📄 ${item.pages > 0 ? item.pages + ' s' : '-'}</span>
+              </div>
+              <a href="${formatDocUrl(item.rel_path)}" target="_blank" class="doc-link" style="padding: 0.4rem 0.85rem; font-size: 0.84rem; font-weight: 600; background: var(--primary); color: #fff; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                Öppna PDF ↗
+              </a>
+            </div>
+          `;
+          frag.appendChild(card);
+        });
+        libGridView.appendChild(frag);
+      } else {
+        libGridView.style.display = 'none';
+        libTableView.style.display = 'block';
+        tableBody.innerHTML = '';
+
+        const frag = document.createDocumentFragment();
+        filtered.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>
+              <div style="font-weight: 700; color: #111317;">${item.title}</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted);">📁 ${item.folder}</div>
+            </td>
+            <td><span class="model-badge" style="background: #F1F3F6; color: #374151; font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 4px;">${item.model || '-'}</span></td>
+            <td><span class="brand-tag brand-${item.brand}">${item.brand}</span></td>
+            <td><span class="type-badge">${item.type}</span></td>
+            <td>${getLangIcon(item.language)} ${item.language}</td>
+            <td>${item.pages > 0 ? item.pages + ' s' : '-'}</td>
+            <td style="text-align: center;">
+              <a href="${formatDocUrl(item.rel_path)}" target="_blank" class="doc-link" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; font-weight: 600; background: var(--primary); color: #fff; border-radius: 4px;">Öppna PDF ↗</a>
+            </td>
+          `;
+          frag.appendChild(tr);
+        });
+        tableBody.appendChild(frag);
+      }
+    }
+
+    function renderFulltextResults(q) {
+      if (!fulltextIndex || !fulltextIndex.pages) return;
+      
+      const docs = fulltextIndex.docs;
+      const pages = fulltextIndex.pages;
+      const results = [];
+      const MAX_RESULTS = 100;
+
+      for (let i = 0; i < pages.length; i++) {
+        const p = pages[i];
+        const doc = docs[p[0]];
+        if (!doc) continue;
+
+        if (libBrand !== 'all' && !brandMatches(doc.b, libBrand)) {
+          continue;
+        }
+
+        const text = p[2];
+        if (text.toLowerCase().includes(q)) {
+          results.push({
+            docId: p[0],
+            doc: doc,
+            page: p[1],
+            text: text
+          });
+          if (results.length >= MAX_RESULTS) break;
+        }
+      }
+
+      let countStr = `Fulltextträffar: Visar <strong style="color: var(--accent);">${results.length}${results.length === MAX_RESULTS ? '+' : ''}</strong> sidor matchande "<em>${q}</em>"`;
+      if (libBrand !== 'all') countStr += ` för <strong>${libBrand}</strong>`;
+      libCountBadge.innerHTML = countStr;
+      libResetFilterBtn.style.display = 'inline-block';
+
+      if (results.length === 0) {
+        libEmpty.style.display = 'block';
+        libEmpty.innerHTML = `Inga sidor i manualerna innehöll sökordet "<strong>${q}</strong>". Prova ett annat sökord eller kontrollera fabrikatfiltret.`;
+        libGridView.style.display = 'none';
+        libTableView.style.display = 'none';
+        return;
+      }
+      libEmpty.style.display = 'none';
+
+      if (libViewMode === 'grid') {
+        libGridView.style.display = 'grid';
+        libTableView.style.display = 'none';
+        libGridView.innerHTML = '';
+
+        const frag = document.createDocumentFragment();
+        results.forEach(res => {
+          const card = document.createElement('div');
+          card.className = 'fault-card';
+          card.style.cssText = 'display: flex; flex-direction: column; justify-content: space-between;';
+          const fileUrl = res.doc.u ? (res.doc.u + '#page=' + res.page) : ('#' + res.page);
+          
+          card.innerHTML = `
+            <div>
+              <div class="card-top" style="margin-bottom: 0.4rem;">
+                <span class="brand-tag brand-${res.doc.b}">${res.doc.b}</span>
+                <span class="page-badge">📄 Sida ${res.page}</span>
+              </div>
+              <div style="font-size: 0.95rem; font-weight: 700; color: #111317; line-height: 1.35; margin-bottom: 0.35rem;">
+                ${res.doc.f.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ')}
+              </div>
+              <div class="fulltext-snippet-box">
+                ${highlightSnippet(res.text, q)}
+              </div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.65rem; margin-top: 0.75rem;">
+              <span style="font-size: 0.78rem; color: var(--text-muted); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 170px;">
+                ${res.doc.f}
+              </span>
+              <a href="${fileUrl}" target="_blank" class="doc-link" style="padding: 0.38rem 0.85rem; font-size: 0.84rem; font-weight: 600; background: var(--primary); color: #fff; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                Öppna sida ${res.page} ↗
+              </a>
+            </div>
+          `;
+          frag.appendChild(card);
+        });
+        libGridView.appendChild(frag);
+      } else {
+        libGridView.style.display = 'none';
+        libTableView.style.display = 'block';
+        tableBody.innerHTML = '';
+
+        const frag = document.createDocumentFragment();
+        results.forEach(res => {
+          const tr = document.createElement('tr');
+          const fileUrl = res.doc.u ? (res.doc.u + '#page=' + res.page) : ('#' + res.page);
+          tr.innerHTML = `
+            <td>
+              <div style="font-weight: 700; color: #111317;">${res.doc.f.replace(/\.pdf$/i, '').replace(/[-_]/g, ' ')}</div>
+              <div class="fulltext-snippet-box" style="margin-top: 0.35rem;">${highlightSnippet(res.text, q)}</div>
+            </td>
+            <td><span class="brand-tag brand-${res.doc.b}">${res.doc.b}</span></td>
+            <td><span class="page-badge">Sida ${res.page}</span></td>
+            <td>Fulltextträff</td>
+            <td>🌐</td>
+            <td>-</td>
+            <td style="text-align: center;">
+              <a href="${fileUrl}" target="_blank" class="doc-link" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; font-weight: 600; background: var(--primary); color: #fff; border-radius: 4px;">Öppna s. ${res.page} ↗</a>
+            </td>
+          `;
+          frag.appendChild(tr);
+        });
+        tableBody.appendChild(frag);
+      }
+    }
+
+    // Library Events
+    libBrandFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      libBrand = btn.dataset.val;
+      libModel = 'all';
+      libBrandFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      updateLibModelNav();
+      renderManuals();
+    });
+
+    libModelFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      libModel = btn.dataset.val;
+      libModelFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderManuals();
+    });
+
+    if (libTypeFilters) libTypeFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      libType = btn.dataset.val;
+      libTypeFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderManuals();
+    });
+
+    if (libLangFilters) libLangFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      libLang = btn.dataset.val;
+      libLangFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderManuals();
+    });
+
+    if (fulltextCheckbox) {
+      fulltextCheckbox.addEventListener('change', async (e) => {
+        isFulltextActive = e.target.checked;
+        if (isFulltextActive) {
+          if (!fulltextIndex) {
+            await ensureFulltextIndexLoaded();
+          }
+        }
+        renderManuals();
+      });
+    }
+
+    libSearchInput.addEventListener('input', (e) => {
+      libQuery = e.target.value;
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(async () => {
+        if (isFulltextActive && !fulltextIndex && libQuery.trim().length >= 2) {
+          await ensureFulltextIndexLoaded();
+        }
+        renderManuals();
+      }, 200);
+    });
+
+    libResetFilterBtn.addEventListener('click', () => {
+      libBrand = 'all';
+      libModel = 'all';
+      libType = 'all';
+      libLang = 'all';
+      libQuery = '';
+      libSearchInput.value = '';
+      libBrandFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+      libBrandFilters.querySelector('[data-val="all"]').classList.add('active');
+      if (libTypeFilters) {
+        libTypeFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+        libTypeFilters.querySelector('[data-val="all"]').classList.add('active');
+      }
+      if (libLangFilters) {
+        libLangFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+        libLangFilters.querySelector('[data-val="all"]').classList.add('active');
+      }
+      updateLibModelNav();
+      renderManuals();
+    });
+
+    viewModeGridBtn.addEventListener('click', () => {
+      libViewMode = 'grid';
+      viewModeGridBtn.style.background = 'var(--primary)';
+      viewModeGridBtn.style.color = '#fff';
+      viewModeTableBtn.style.background = 'transparent';
+      viewModeTableBtn.style.color = 'var(--text-muted)';
+      renderManuals();
+    });
+
+    viewModeTableBtn.addEventListener('click', () => {
+      libViewMode = 'table';
+      viewModeTableBtn.style.background = 'var(--primary)';
+      viewModeTableBtn.style.color = '#fff';
+      viewModeGridBtn.style.background = 'transparent';
+      viewModeGridBtn.style.color = 'var(--text-muted)';
+      renderManuals();
+    });
+  
+    // ==========================================
+    // --- TBM SERVICE CHECKLIST LOGIC ---
+    // ==========================================
+    const TBM_ZONES = [
+      {
+        id: "0",
+        title: "0. Förberedande kontroller & avspärrning (Preliminary Checks & Fencing)",
+        tasks: [
+          { ref: "L0.T01", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera piktogram (varnings- och informationsskyltar)" },
+          { ref: "L0.T02", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera innertäcksocklar, sparksocklar, automatisk återstart, belysning samt belysningsraster" },
+          { ref: "L0.T03", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera åkskydd, avvisare och fria avstånd i omgivningen" },
+          { ref: "L0.T04", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera rulltrappans körljus (om det finns)" },
+          { ref: "L0.T05", a: true, b: true, c: true, mode: "Statisk & Dynamisk", text: "Kontrollera handledare (sprickor, snitt, släpp etc.)" },
+          { ref: "L0.T06", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera avspärrningshagar övre samt nedre, samt gropplåtars skick och passform" },
+          { ref: "L0.T07", a: true, b: true, c: true, mode: "Dynamisk", text: "Allmän inspektion: Kontrollera steg, HL-införingar, missljud, vibrationer" },
+          { ref: "L0.T08", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera handledarens meddrivning (synkronisering med steg)" },
+          { ref: "L0.T09", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera övre kambord (skick, inriktning, centrering, frigång)" },
+          { ref: "L0.T10", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera nedre kambord (skick, inriktning, centrering, frigång)" },
+          { ref: "L0.T11", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera stoppknappar (nödstopp) samt startknappar/nyckelbrytare" },
+          { ref: "L0.T12", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera bromssträcka" },
+          { ref: "L0.T45", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontroll av radar och fotoceller (persongivare)" }
+        ]
+      },
+      {
+        id: "1",
+        title: "1. Övre grop / Maskinrum (Upper Pit)",
+        tasks: [
+          { ref: "L1.T13", a: true, b: true, c: true, mode: "Statisk", text: "Öppna övre gropen och ta upp styrskåp. Kontrollera huvudbrytare samt låsfunktion/luckbrytare" },
+          { ref: "L1.T14", a: true, b: true, c: true, mode: "Statisk", text: "Anslut körsladd (inspektionslåda) och kontrollera dess funktion & stopp. Kontrollera arbetsbrytare i grop" },
+          { ref: "L1.T15", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera övervakning för huvudkedja (om det finns)" },
+          { ref: "L1.T16", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera broms samt nödbroms (om det finns): manuell öppning, luftgap etc." },
+          { ref: "L1.T17a", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera huvudkedjan (spänning, skick)" },
+          { ref: "L1.T17b", a: false, b: true, c: true, mode: "Statisk", text: "Smörjning av huvudkedja" },
+          { ref: "L1.T18", a: false, b: true, c: true, mode: "Statisk", text: "Rengöring av övre grop samt controller/styrskåp" },
+          { ref: "L1.T19", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera växellådans oljenivåer och eventuella läckor" },
+          { ref: "L1.T20", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera strömbrytare, magnetotermiska skydd, jordfelsbrytare och fasföljd/felfas" },
+          { ref: "L1.T21", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera huvuddrivaxel och hjul (inriktning, lager, smörjning)" },
+          { ref: "L1.T22", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera oljenivån på den automatiska smörjpistolen (om den finns)" },
+          { ref: "L1.T23", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera elektriska ledningar och anslutningspunkter från övre gropen" },
+          { ref: "L1.T24", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera brytarfunktion för handledarinföring (övre)" },
+          { ref: "L1.T25", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera vibrationer, temperatur, ljud, frigång och koppling i motorväxellådan" },
+          { ref: "L1.T26", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera kambordets återvinningsfjäder och säkerhetskontakt (övre)" },
+          { ref: "L1.T27", a: false, b: false, c: true, mode: "Dynamisk", text: "Kontrollera överhastighetsstyrenheten" }
+        ]
+      },
+      {
+        id: "2",
+        title: "2. Nedre grop / Spännstation (Lower Pit)",
+        tasks: [
+          { ref: "L2.T28", a: true, b: true, c: true, mode: "Statisk", text: "Öppna nedre gropen. Kontrollera luckbrytare samt låsfunktion" },
+          { ref: "L2.T29", a: true, b: true, c: true, mode: "Statisk", text: "Anslut körsladd och kontrollera dess funktion & stopp. Kontrollera arbetsbrytare i nedre grop" },
+          { ref: "L2.T30", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera stegkedjans säkerhetsanordning" },
+          { ref: "L2.T31", a: false, b: true, c: true, mode: "Statisk", text: "Rengöring av nedre grop. Kontrollera att konstruktionen är fri från rost" },
+          { ref: "L2.T32", a: false, b: false, c: true, mode: "Statisk", text: "Demontera skyddsgallret och två steg, kontrollera deras skick (sprickor, slitna bomrader etc.)" },
+          { ref: "L2.T33", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera elektriska ledningar och anslutningspunkter från nedre gropen" },
+          { ref: "L2.T34", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera spännstation: spänning, slitage, fett och fjädrar" },
+          { ref: "L2.T35a", a: true, b: true, c: true, mode: "Dynamisk", text: "Visuell inspektion av stegkedjan" },
+          { ref: "L2.T35b", a: false, b: true, c: true, mode: "Dynamisk", text: "Smörj stegkedjan" },
+          { ref: "L2.T36", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera kambordets återvinningsfjäder och säkerhetskontakt (nedre)" },
+          { ref: "L2.T37", a: true, b: true, c: true, mode: "Dynamisk", text: "Kontrollera brytarfunktion för handledarinföring (nedre)" }
+        ]
+      },
+      {
+        id: "3",
+        title: "3. Stegband / Paletter (Step Band / Pallets)",
+        tasks: [
+          { ref: "L3.T38", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera övre samt nedre stegsänkningskontakter" },
+          { ref: "L3.T39", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera handledardrivkedjan (skick, spänning, smörjning)" },
+          { ref: "L3.T40", a: true, b: true, c: true, mode: "Statisk", text: "Kontrollera avståndet mellan stegkant och sparksockel" },
+          { ref: "L3.T41", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera drivaxel för handledare (inriktning, lager, smörjning)" },
+          { ref: "L3.T42", a: false, b: false, c: true, mode: "Statisk", text: "Kontrollera drivsystem för handledare (rullar, tryckkedja, poly-v-rem, styrningar)" },
+          { ref: "L3.T43", a: false, b: false, c: true, mode: "Dynamisk", text: "Kontrollera förhållandena och avstånden till stegstyrningen" },
+          { ref: "L3.T44", a: false, b: false, c: true, mode: "Dynamisk", text: "Kontrollera stegrullebanor (fixering, skarvar, renhet och smörjning)" },
+          { ref: "L3.T46", a: false, b: false, c: true, mode: "Dynamisk", text: "Kontrollera missing step-givare övre samt nedre (om de finns)" }
+        ]
+      },
+      {
+        id: "4",
+        title: "4. Handledare & Balustrad (Handrail & Balustrade)",
+        tasks: [
+          { ref: "L4.T47", a: false, b: false, c: true, mode: "Statisk", text: "Avkrängning av handledare, rengöring av ändbågar, rullställ och balustradstyrningar. Kontrollera spel och slitage" }
+        ]
+      }
+    ];
+
+    let tbmInterval = 'all';
+    let tbmZone = 'all';
+    let tbmChecked = {};
+    let tbmNotes = {};
+    try {
+      tbmChecked = JSON.parse(localStorage.getItem('tke_tbm_checked') || '{}');
+      tbmNotes = JSON.parse(localStorage.getItem('tke_tbm_notes') || '{}');
+    } catch (e) {
+      tbmChecked = {};
+      tbmNotes = {};
+    }
+
+    const tbmIntervalFilters = document.getElementById('tbm-interval-filters');
+    const tbmZoneFilters = document.getElementById('tbm-zone-filters');
+    const tbmContainer = document.getElementById('tbm-checklist-container');
+    const tbmProgressFill = document.getElementById('tbm-progress-fill');
+    const tbmProgressText = document.getElementById('tbm-progress-text');
+    const tbmResetBtn = document.getElementById('tbm-reset-btn');
+    const tbmPdfBtn = document.getElementById('tbm-pdf-btn');
+    const tbmMetaSite = document.getElementById('tbm-meta-site');
+    const tbmMetaUnit = document.getElementById('tbm-meta-unit');
+    const tbmMetaTech = document.getElementById('tbm-meta-tech');
+    const tbmMetaDate = document.getElementById('tbm-meta-date');
+
+    if (tbmMetaDate && !tbmMetaDate.value) {
+      tbmMetaDate.value = new Date().toISOString().split('T')[0];
+    }
+
+    function saveTbmState() {
+      try {
+        localStorage.setItem('tke_tbm_checked', JSON.stringify(tbmChecked));
+        localStorage.setItem('tke_tbm_notes', JSON.stringify(tbmNotes));
+      } catch (e) {}
+    }
+
+    function renderTbmChecklist() {
+      if (!tbmContainer) return;
+      tbmContainer.innerHTML = '';
+
+      let totalVisible = 0;
+      let totalDone = 0;
+
+      const frag = document.createDocumentFragment();
+
+      TBM_ZONES.forEach(zone => {
+        if (tbmZone !== 'all' && zone.id !== tbmZone) return;
+
+        const visibleTasks = zone.tasks.filter(t => {
+          if (tbmInterval === 'A') return t.a;
+          if (tbmInterval === 'B') return t.b;
+          if (tbmInterval === 'C') return t.c;
+          return true;
+        });
+
+        if (visibleTasks.length === 0) return;
+
+        const sec = document.createElement('div');
+        sec.className = 'tbm-zone-section';
+
+        let zoneDone = 0;
+        visibleTasks.forEach(t => {
+          totalVisible++;
+          if (tbmChecked[t.ref]) {
+            totalDone++;
+            zoneDone++;
+          }
+        });
+
+        sec.innerHTML = `
+          <div class="tbm-zone-header">
+            <div style="display: flex; align-items: center; gap: 0.65rem;">
+              <span class="tbm-zone-badge">${zone.id}</span>
+              <span style="font-weight: 700; font-size: 0.98rem; color: var(--text);">${zone.title}</span>
+            </div>
+            <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted);">${zoneDone} / ${visibleTasks.length}</span>
+          </div>
+          <div class="tbm-task-list"></div>
+        `;
+
+        const listEl = sec.querySelector('.tbm-task-list');
+        visibleTasks.forEach(t => {
+          const isDone = !!tbmChecked[t.ref];
+          const noteVal = tbmNotes[t.ref] || '';
+          const row = document.createElement('div');
+          row.className = 'tbm-task-row' + (isDone ? ' completed' : '');
+
+          const modeClass = t.mode.includes('Dynamisk') ? 'tbm-mode-dynamic' : 'tbm-mode-static';
+          const abcBadges = [
+            t.a ? '<span class="tbm-abc-pill">A</span>' : '',
+            t.b ? '<span class="tbm-abc-pill">B</span>' : '',
+            t.c ? '<span class="tbm-abc-pill">C</span>' : ''
+          ].join('');
+
+          row.innerHTML = `
+            <input type="checkbox" class="tbm-checkbox" data-ref="${t.ref}" ${isDone ? 'checked' : ''}>
+            <div class="tbm-task-content">
+              <div class="tbm-task-text">${t.text}</div>
+              <div class="tbm-task-meta">
+                <span class="tbm-ref-badge">${t.ref}</span>
+                <span class="tbm-mode-badge ${modeClass}">${t.mode}</span>
+                ${abcBadges}
+              </div>
+              <div class="tbm-note-wrap">
+                <input type="text" class="tbm-note-input ${noteVal ? 'has-note' : ''}" placeholder="Lägg till anmärkning / notering..." value="${noteVal.replace(/"/g, '&quot;')}">
+              </div>
+            </div>
+          `;
+
+          const cb = row.querySelector('.tbm-checkbox');
+          cb.addEventListener('change', (e) => {
+            tbmChecked[t.ref] = e.target.checked;
+            saveTbmState();
+            renderTbmChecklist();
+          });
+
+          const noteInput = row.querySelector('.tbm-note-input');
+          noteInput.addEventListener('input', (e) => {
+            const val = e.target.value;
+            if (val.trim()) {
+              tbmNotes[t.ref] = val;
+              noteInput.classList.add('has-note');
+            } else {
+              delete tbmNotes[t.ref];
+              noteInput.classList.remove('has-note');
+            }
+            saveTbmState();
+          });
+
+          listEl.appendChild(row);
+        });
+
+        frag.appendChild(sec);
+      });
+
+      tbmContainer.appendChild(frag);
+
+      const pct = totalVisible > 0 ? Math.round((totalDone / totalVisible) * 100) : 0;
+      tbmProgressFill.style.width = pct + '%';
+      tbmProgressText.textContent = `${totalDone} / ${totalVisible} klara (${pct}%)`;
+    }
+
+    if (tbmIntervalFilters) {
+      tbmIntervalFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-interval]');
+        if (!btn) return;
+        tbmInterval = btn.dataset.interval;
+        tbmIntervalFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        renderTbmChecklist();
+      });
+    }
+
+    if (tbmZoneFilters) {
+      tbmZoneFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-zone]');
+        if (!btn) return;
+        tbmZone = btn.dataset.zone;
+        tbmZoneFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        renderTbmChecklist();
+      });
+    }
+
+    if (tbmResetBtn) {
+      tbmResetBtn.addEventListener('click', () => {
+        tbmChecked = {};
+        tbmNotes = {};
+        saveTbmState();
+        renderTbmChecklist();
+      });
+    }
+
+    if (tbmPdfBtn) {
+      tbmPdfBtn.addEventListener('click', () => {
+        const site = (tbmMetaSite && tbmMetaSite.value.trim()) || 'Ej angivet';
+        const unit = (tbmMetaUnit && tbmMetaUnit.value.trim()) || 'Ej angivet';
+        const tech = (tbmMetaTech && tbmMetaTech.value.trim()) || 'Servicetekniker';
+        const dateVal = (tbmMetaDate && tbmMetaDate.value) || new Date().toISOString().split('T')[0];
+        const intervalLabel = tbmInterval === 'all' ? 'Alla punkter (A + B + C)' : 'Service ' + tbmInterval;
+
+        let total = 0;
+        let done = 0;
+        let sectionsHtml = '';
+
+        TBM_ZONES.forEach(zone => {
+          if (tbmZone !== 'all' && zone.id !== tbmZone) return;
+          const visibleTasks = zone.tasks.filter(t => {
+            if (tbmInterval === 'A') return t.a;
+            if (tbmInterval === 'B') return t.b;
+            if (tbmInterval === 'C') return t.c;
+            return true;
+          });
+          if (visibleTasks.length === 0) return;
+
+          let rowsHtml = '';
+          visibleTasks.forEach(t => {
+            total++;
+            const isDone = !!tbmChecked[t.ref];
+            if (isDone) done++;
+            const note = tbmNotes[t.ref] || '';
+            const statusHtml = isDone
+              ? '<span style="color:#15803D;font-weight:700;">✓ Klar</span>'
+              : '<span style="color:#6B7280;">☐ Ej utförd</span>';
+            rowsHtml += `
+              <tr>
+                <td style="font-family:monospace;font-weight:700;white-space:nowrap;">${t.ref}</td>
+                <td>${statusHtml}</td>
+                <td>${t.text}</td>
+                <td style="white-space:nowrap;">${t.mode}</td>
+                <td style="color:#B45309;font-weight:500;">${note ? note.replace(/</g, '&lt;') : '-'}</td>
+              </tr>
+            `;
+          });
+
+          sectionsHtml += `
+            <div class="zone-block">
+              <div class="zone-title">${zone.title}</div>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:70px;">Ref</th>
+                    <th style="width:85px;">Status</th>
+                    <th>Kontrollpunkt</th>
+                    <th style="width:95px;">Läge</th>
+                    <th style="width:180px;">Anmärkning</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          `;
+        });
+
+        const win = window.open('', '_blank');
+        if (!win) {
+          alert('Tillåt popup-fönster för att kunna skapa PDF-protokollet.');
+          return;
+        }
+        win.document.write(`<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <title>TBM Serviceprotokoll - ${site}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; margin: 0; padding: 20px; font-size: 12px; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #82209E; padding-bottom: 12px; margin-bottom: 16px; }
+    .logo { font-size: 26px; font-weight: 900; background: linear-gradient(90deg, #82209E, #F26522); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; }
+    .meta-item strong { color: #4B5563; font-size: 11px; text-transform: uppercase; display: block; }
+    .zone-block { margin-bottom: 16px; page-break-inside: avoid; }
+    .zone-title { background: #F3E8FF; color: #581C87; font-weight: 700; padding: 6px 10px; border-left: 4px solid #82209E; font-size: 13px; margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #E5E7EB; padding: 5px 7px; text-align: left; vertical-align: top; }
+    th { background: #F3F4F6; font-weight: 700; color: #374151; }
+    .print-bar { margin-bottom: 16px; padding: 10px; background: #EEF2FF; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .print-btn { background: #82209E; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    @media print { .print-bar { display: none; } body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <span>Förhandsgranskning av TBM Serviceprotokoll. Klicka på knappen för att spara som PDF eller skriva ut.</span>
+    <button class="print-btn" onclick="window.print()">🖨️ Spara som PDF / Skriv ut</button>
+  </div>
+  <div class="hdr">
+    <div>
+      <div class="logo">Fältstöd Rulltrappor</div>
+      <div style="font-size:16px;font-weight:800;margin-top:2px;">TBM Serviceprotokoll – Rulltrappor</div>
+      <div style="color:#6B7280;font-size:11px;">Task Based Maintenance (TBM-ESC-01)</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-weight:700;font-size:13px;">${intervalLabel}</div>
+      <div style="color:#15803D;font-weight:700;margin-top:2px;">Utförda punkter: ${done} / ${total}</div>
+    </div>
+  </div>
+  <div class="meta-grid">
+    <div class="meta-item"><strong>Anläggning / Objekt</strong>${site.replace(/</g, '&lt;')}</div>
+    <div class="meta-item"><strong>Fabrikat / Modell</strong>${unit.replace(/</g, '&lt;')}</div>
+    <div class="meta-item"><strong>Servicetekniker</strong>${tech.replace(/</g, '&lt;')}</div>
+    <div class="meta-item"><strong>Datum</strong>${dateVal}</div>
+  </div>
+  ${sectionsHtml}
+  <div style="margin-top:20px;border-top:1px solid #D1D5DB;padding-top:10px;display:flex;justify-content:space-between;font-size:11px;color:#6B7280;">
+    <span>Genererad via Fältstöd Rulltrappor (privat/internt arbetsverktyg)</span>
+    <span>Signatur tekniker: ___________________________</span>
+  </div>
+  <script>setTimeout(() => { window.print(); }, 400);<\/script>
+</body>
+</html>`);
+        win.document.close();
+      });
+    }
+
+  
+    // ==========================================
+    // --- HANDYMAN TRAINING GUIDE LOGIC ---
+    // ==========================================
+    const HANDYMAN_SECTIONS = [
+      {
+        sec: "A",
+        badge: "A",
+        title: "Välkommen till Handyman – Huvudmenyn",
+        sub: "Hittas under de 3 strecken uppe till vänster (Sida 3)",
+        body: `
+          <ul class="hm-list">
+            <li><strong>Mina uppgifter:</strong> Här ser du alla ordrar som är tilldelade till dig.</li>
+            <li><strong>Kalender:</strong> Kalenderöversikt med veckonummer.</li>
+            <li><strong>Frånvaro:</strong> Här lägger du in tid om du är sjuk eller ledig.</li>
+            <li><strong>Tidsöversikt:</strong> Visar den aktuella månadstiden du har registrerat.</li>
+            <li><strong>Material och lager:</strong> Används ej.</li>
+            <li><strong>Dokument:</strong> Här hittar du manualer på nödtelefoner m.m.</li>
+            <li><strong>Kunder:</strong> Leta upp en specifik kund.</li>
+            <li><strong>Objekt:</strong> Sök fram portkod och nyckelnummer på en adress.</li>
+            <li><strong>Tidtagare:</strong> Här lägger vi in all arbetstid.</li>
+            <li><strong>Inställningar:</strong> Ändra språk och anslutningar.</li>
+            <li><strong>Synkronisera:</strong> Uppdatera för att hämta hem och skicka nya ändringar.</li>
+          </ul>
+        `
+      },
+      {
+        sec: "B",
+        badge: "B",
+        title: "Ordersystemet – Jobba med order",
+        sub: "Hur du öppnar och hanterar tilldelade jobb (Sida 4)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Du ser dina tilldelade jobb genom att klicka på <strong>"Mina Uppgifter"</strong> i huvudmenyn.</li>
+            <li>2. Klicka på en order för att öppna den.</li>
+            <li>3. Du kan även klicka på de <strong>3 punkterna</strong> till höger om en order för snabbval (t.ex. <em>Lägg till timmar</em>, <em>Redigera checklista</em> eller <em>Avsluta order</em>).</li>
+          </ul>
+        `
+      },
+      {
+        sec: "B",
+        badge: "C",
+        title: "Orderöverblick – Så här ser en order ut",
+        sub: "Menyvalen inuti en öppen order (Sida 5)",
+        body: `
+          <ul class="hm-list">
+            <li><strong>Ordernummer & Felbeskrivning:</strong> Syns högst upp och beskriver vad som ska åtgärdas.</li>
+            <li><strong>Timmar och kostnader:</strong> Visar antal timmar som är lagda på jobbet (alla tekniker som lagt tid syns här).</li>
+            <li><strong>Checklistor:</strong> Här finns rapporter att fylla i. Speciellt <em>Transportdokument</em> måste fyllas i om du har farligt avfall med dig.</li>
+            <li><strong>Beskrivningar:</strong> Här skriver du in det du utfört på jobbet – <em>detta syns sedan på fakturan till kund</em>.</li>
+            <li><strong>Arbetsställe:</strong> Visar adressen och nyckelnummer.</li>
+            <li><strong>Deltagare:</strong> Visar antal tekniker på ordern. Här kan du dela ordern med andra tekniker.</li>
+          </ul>
+        `
+      },
+      {
+        sec: "D",
+        badge: "D",
+        title: "Lägg in tid på arbetet",
+        sub: "Hur du startar dagen och registrerar tid (Sida 6)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Öppna sidomenyn och tryck på <strong>Tidtagare</strong>.</li>
+            <li>2. Tryck på <strong>"Starta Dag"</strong>, välj <strong>"Arbete"</strong> och ange rätt tid.</li>
+            <li>3. Tryck sedan på <strong>"Starta Dag"</strong>.</li>
+          </ul>
+          <div class="hm-warn">⚠️ VIKTIGT ATT DU VÄLJER RÄTT TID OCH DATUM! Det går inte att gå tillbaka och ändra efter att du startat nyare tid.</div>
+        `
+      },
+      {
+        sec: "D",
+        badge: "E",
+        title: "Tidstyper – Normaltid & Övertid",
+        sub: "Välj rätt ersättning och tidstyp (Sida 7)",
+        body: `
+          <ul class="hm-list">
+            <li>Välj din order under <strong>"Mina Uppgifter"</strong>, se över tidstyp och tryck på <strong>"Starta Arbete"</strong>.</li>
+            <li><strong>Nr 1 (Servicetekniker normaltid):</strong> Gäller 07.00–16.00.</li>
+            <li><strong>Jobb efter kl 16.00:</strong> Välj normaltid fram till kl 16.00. Starta sedan tiden igen efter kl 16 och välj <strong>"(2) Övertid vardag 16-07"</strong> (pengar) eller <strong>"(2034) Övertidstillägg+ komp vardag"</strong> (komp).</li>
+            <li><strong>Helgarbete:</strong> Välj <strong>"(3) Övertid Helg"</strong>.</li>
+          </ul>
+          <div class="hm-tip">💡 <strong>Tips:</strong> Skriv gärna en kort notering under <em>"Beskrivning"</em> – den texten syns i din tidsöversikt så du lätt ser vad du gjorde den dagen.</div>
+        `
+      },
+      {
+        sec: "D",
+        badge: "F",
+        title: "Restid och Matrast",
+        sub: "Registrera lunch och resa mellan jobb (Sida 8)",
+        body: `
+          <ul class="hm-list">
+            <li><strong>Rast (t.ex. lunch):</strong> Tryck på <strong>"Tidtagare"</strong> i huvudmenyn, välj <strong>Rast</strong>, ange tidpunkt och klicka på <strong>"Starta Dag"</strong>.</li>
+            <li><strong>Efter rasten:</strong> Gör samma sak igen, men klicka i <strong>Arbete</strong> och välj den order du ska jobba på.</li>
+            <li><strong>Restid:</strong> Välj <strong>Resa</strong>, ange starttid och klicka på <strong>"Starta Dag"</strong>.</li>
+          </ul>
+          <div class="hm-warn">⚠️ Tänk på att du <strong>inte</strong> kan redigera din tid bakåt i tiden.</div>
+        `
+      },
+      {
+        sec: "G",
+        badge: "G",
+        title: "Lägga in Ledighet eller Sjukfrånvaro",
+        sub: "När du är ledig, sjuk eller har VAB/komp (Sida 9–10)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Välj <strong>"Frånvaro"</strong> i huvudmenyn och klicka på <strong>"+"</strong>-knappen.</li>
+            <li>2. Välj typ av frånvaro (Löneart, t.ex. <em>2018 - Semester</em>, <em>2019 - Sjukdom</em>, <em>2020 - Arbetstidsförkortning</em>, <em>2021 - Kompledig</em>, <em>2022 - Vård av barn</em>).</li>
+            <li>3. Ange datum (vid semester kan du ange start- och slutdatum så läggs 8h/dag in automatiskt).</li>
+            <li>4. Tryck på <strong>"OK"</strong> uppe i högra hörnet.</li>
+          </ul>
+          <div class="hm-warn">🔄 Obs! Glöm ej att <strong>synkronisera</strong> efter inlagd frånvaro!</div>
+        `
+      },
+      {
+        sec: "G",
+        badge: "H",
+        title: "Lägga in Utbildning eller TK-tid",
+        sub: "T.ex. utbildning eller bilvårdstid (Sida 11–12)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Klicka på <strong>"Starta Dag"</strong> i Tidtagaren, välj tid, klicka i <strong>Arbete</strong> och tryck <strong>"Starta Dag"</strong>.</li>
+            <li>2. Välj den högra ikonen (<em>Intern</em>) och markera ordern <strong>S4-Stockholm</strong> (<em>TK-tid</em>).</li>
+            <li>3. Välj tidstyp <strong>"Utbildning"</strong> eller <strong>"TK-Tid"</strong>.</li>
+            <li>4. Skriv vad du gjort under <strong>Beskrivning</strong> och klicka <strong>"Starta Arbete"</strong>.</li>
+          </ul>
+        `
+      },
+      {
+        sec: "I",
+        badge: "I",
+        title: "Avsluta din dag",
+        sub: "Hur du stämplar ut för dagen (Sida 13)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Öppna sidomenyn och tryck på <strong>Tidtagare</strong>.</li>
+            <li>2. Klicka på <strong>"Avsluta dag"</strong>.</li>
+            <li>3. Fyll i en giltig sluttid – då blir knappen blå. Klicka på <strong>"Avsluta dag"</strong> så börjar Handyman synkronisera.</li>
+          </ul>
+        `
+      },
+      {
+        sec: "I",
+        badge: "J",
+        title: "Dela ordrar med annan tekniker",
+        sub: "Lägg till kollega på samma order (Sida 14)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Klicka på <strong>"Mina Uppgifter"</strong> och öppna ordern du vill dela.</li>
+            <li>2. Bläddra ner till <strong>Deltagare</strong> och klicka på <strong>"+"</strong>-knappen.</li>
+            <li>3. Sök tekniker efter namn eller anställningsnummer.</li>
+            <li>4. Klicka sedan på <strong>"Synkronisera"</strong> i huvudmenyn.</li>
+          </ul>
+        `
+      },
+      {
+        sec: "I",
+        badge: "K",
+        title: "Avsluta ordrar",
+        sub: "För att ordern ska kunna faktureras (Sida 15)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Gå till <strong>"Mina Uppgifter"</strong> och markera/öppna ordern du är helt klar med.</li>
+            <li>2. Klicka på de <strong>3 punkterna</strong> och välj <strong>"Avsluta order"</strong>.</li>
+          </ul>
+          <div class="hm-warn">⚠️ Tänk på att du <strong>inte</strong> kan komma åt ordern efter att du avslutat den! Var helt säker på att du lagt in all tid och text först.</div>
+        `
+      },
+      {
+        sec: "L",
+        badge: "L",
+        title: "Skapa egen order (Reparationsorder)",
+        sub: "Steg-för-steg när du behöver skapa en ny order (Sida 16–18)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Öppna sidomenyn och tryck på <strong>"Objekt"</strong>. Sök upp adressen.</li>
+            <li>2. Markera objektet, tryck på de <strong>3 prickarna</strong> till höger och välj <strong>"Ny reparationsorder"</strong> (eller arbets-/installationsorder) och tryck <strong>"Nästa"</strong>.</li>
+            <li>3. Skriv in vad som är fel under <strong>Felbeskrivning</strong> och tryck <strong>"Nästa"</strong>.</li>
+            <li>4. Välj orderkategori (t.ex. <em>+Reparation</em>) och din arbetsledare i listan. Tips: döp ordern till samma namn som adressen.</li>
+            <li>5. Lägg ev. till fler tekniker under <strong>"Deltagare"</strong>. <em>Kryssa inte i någon av de andra rutorna!</em> Tryck <strong>"Spara"</strong>.</li>
+          </ul>
+        `
+      },
+      {
+        sec: "M",
+        badge: "M",
+        title: "Transportdokument & Farligt avfall",
+        sub: "Checklista vid transport av miljöfarligt material (Sida 19–21)",
+        body: `
+          <ul class="hm-list">
+            <li>1. Öppna ordern under <strong>"Mina Uppgifter"</strong>, klicka på <strong>"Checklistor"</strong> och tryck på <strong>"+"</strong>.</li>
+            <li>2. Välj <strong>"Transportdokument farligt avfall"</strong>.</li>
+            <li>3. Börja med att klicka på <em>Transporten</em> och tryck <strong>Färdig</strong>. Fyll i datumet under Info.</li>
+            <li>4. Stega igenom avfallstyperna: skriv in <strong>antal kilo (KG)</strong> och vad det är (t.ex. spilldunk olja) innan du trycker <strong>Färdig</strong>. Övriga markeras <em>"Inte aktuellt"</em>.</li>
+            <li>5. När alla steg är klara synkroniseras checklistan och får en <strong>grön bock</strong>.</li>
+          </ul>
+        `
+      },
+      {
+        sec: "M",
+        badge: "♻️",
+        title: "Vad är miljöfarligt avfall & Rapportering",
+        sub: "Regler för hantering och rapportering till Naturvårdsverket (Sida 22–23)",
+        body: `
+          <div class="hm-two-col">
+            <div class="hm-box">
+              <strong>Farligt avfall / Kemikalier:</strong><br>
+              • Elektronik, Batterier, Lysrör/Glödlampor<br>
+              • Olja, Smörjmedel, Spolarvätska, Rengöringsmedel, Sprejburkar<br>
+              <br><strong>Blir farligt avfall efter användning:</strong><br>
+              • Oljedukar, Oljedunkar, Absol, Dammsugspåsar<br>
+              <em>(Handledare klassas som Brännbart klass 2)</em>
+            </div>
+            <div class="hm-box">
+              <strong>Rapporteringsrutin (inom 2 dagar!):</strong><br>
+              1. Fyll i Transportdokumentet i Handyman direkt när du ställer in godset i bilen.<br>
+              2. Fotografera den fysiska pappersblanketten och mejla till <strong>nordicsafetyq@tkelevator.com</strong>.<br>
+              3. Lämna pappersdokumentet i den <strong>gula lådan</strong> på lagret när du tömmer bilen (sparas i 3 år).
+            </div>
+          </div>
+          <div class="hm-tip">💡 <strong>Regel:</strong> Allt som är nytt och oanvänt är OK – använd gärna upp förpackningar helt innan de slängs så sparar vi på miljöavfallet.</div>
+        `
+      }
+    ];
+
+    let hmActiveSec = 'all';
+    let hmQuery = '';
+    const hmSectionFilters = document.getElementById('hm-section-filters');
+    const hmSearchInput = document.getElementById('hm-search-input');
+    const hmCardsContainer = document.getElementById('hm-cards-container');
+
+    function renderHandymanGuide() {
+      if (!hmCardsContainer) return;
+      const q = hmQuery.toLowerCase().trim();
+      hmCardsContainer.innerHTML = '';
+
+      const filtered = HANDYMAN_SECTIONS.filter(item => {
+        if (hmActiveSec !== 'all' && item.sec !== hmActiveSec) return false;
+        if (q) {
+          const hay = (item.title + ' ' + item.sub + ' ' + item.body).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        hmCardsContainer.innerHTML = '<div style="text-align:center;padding:2.5rem;color:var(--text-muted);">Inga avsnitt matchade sökningen.</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'hm-card';
+        card.innerHTML = `
+          <div class="hm-card-header">
+            <span class="hm-letter-badge">${item.badge}</span>
+            <div>
+              <div class="hm-card-title">${item.title}</div>
+              <div class="hm-card-sub">${item.sub}</div>
+            </div>
+          </div>
+          <div>${item.body}</div>
+        `;
+        frag.appendChild(card);
+      });
+      hmCardsContainer.appendChild(frag);
+    }
+
+    if (hmSectionFilters) {
+      hmSectionFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-sec]');
+        if (!btn) return;
+        hmActiveSec = btn.dataset.sec;
+        hmSectionFilters.querySelectorAll('.nav-pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        renderHandymanGuide();
+      });
+    }
+
+    if (hmSearchInput) {
+      hmSearchInput.addEventListener('input', (e) => {
+        hmQuery = e.target.value;
+        renderHandymanGuide();
+      });
+    }
+
+  </script>
+<script>
+(function(){
+  var sw=document.getElementById('theme-switch');
+  if(!sw) return;
+  function sync(){ sw.setAttribute('aria-checked', document.documentElement.getAttribute('data-theme')==='dark' ? 'true':'false'); }
+  sync();
+  sw.addEventListener('click', function(){
+    var dark = document.documentElement.getAttribute('data-theme')==='dark';
+    if(dark){ document.documentElement.removeAttribute('data-theme'); try{localStorage.setItem('rulltrappor_theme','light');}catch(e){} }
+    else { document.documentElement.setAttribute('data-theme','dark'); try{localStorage.setItem('rulltrappor_theme','dark');}catch(e){} }
+    sync();
+  });
+})();
+</script>
+</body>
+</html>
