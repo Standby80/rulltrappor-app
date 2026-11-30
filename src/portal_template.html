@@ -1003,6 +1003,58 @@
 
       <!-- Panel: Manualbibliotek -->
       <div id="panel-library" style="display: none;" role="tabpanel">
+        <!-- UPPLADDNING: PDF & BILDER -->
+        <div style="margin-bottom: 1rem; background: var(--surface); border: 1px solid var(--surface-border); border-radius: 12px; padding: 0.85rem 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <div style="font-weight: 700; font-size: 0.95rem; color: var(--text);">📤 Ladda upp PDF-manual eller ta bild</div>
+            <button type="button" id="toggle-upload-box-btn" class="nav-pill" style="padding: 0.35rem 0.85rem; font-size: 0.82rem; background: var(--primary); color: #fff; border: none; cursor: pointer;">
+              + Ladda upp fil / bild
+            </button>
+          </div>
+          <div id="upload-box-body" style="display: none; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--surface-border);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 0.85rem;">
+              <div>
+                <label for="upload-brand-select" style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.3rem;">1. VÄLJ FABRIKAT</label>
+                <select id="upload-brand-select" style="width: 100%; padding: 0.55rem 0.7rem; border-radius: 8px; border: 1px solid var(--surface-border); background: var(--bg); color: var(--text); font-size: 0.88rem;">
+                  <option value="TKE">TKE</option>
+                  <option value="Kone">Kone</option>
+                  <option value="Schindler">Schindler</option>
+                  <option value="Otis">Otis</option>
+                  <option value="ALT Hiss">ALT Hiss</option>
+                  <option value="Cibe Kalea">Cibe Kalea</option>
+                  <option value="Rullab">Rullab</option>
+                  <option value="Ovrigt">Övrigt</option>
+                </select>
+              </div>
+              <div>
+                <label for="upload-folder-select" style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.3rem;">2. VÄLJ MAPP</label>
+                <select id="upload-folder-select" style="width: 100%; padding: 0.55rem 0.7rem; border-radius: 8px; border: 1px solid var(--surface-border); background: var(--bg); color: var(--text); font-size: 0.88rem;"></select>
+              </div>
+              <div id="upload-custom-folder-wrap" style="display: none;">
+                <label for="upload-custom-folder" style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.3rem;">NYT MAPPNAMN</label>
+                <input type="text" id="upload-custom-folder" placeholder="t.ex. Miconic F6 / Foton" style="width: 100%; padding: 0.55rem 0.7rem; border-radius: 8px; border: 1px solid var(--surface-border); background: var(--bg); color: var(--text); font-size: 0.88rem;">
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.75rem;">
+              <label style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: 8px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+                📷 Ta bild / Välj foto
+                <input type="file" id="upload-camera-input" accept="image/*" capture="environment" style="display: none;">
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.9rem; border-radius: 8px; background: #F0FDF4; color: #15803D; border: 1px solid #BBF7D0; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+                📄 Välj PDF / Fil
+                <input type="file" id="upload-file-input" accept=".pdf,image/*" style="display: none;">
+              </label>
+              <span id="upload-selected-name" style="font-size: 0.84rem; color: var(--text-muted);">Ingen fil vald ännu</span>
+            </div>
+            <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+              <button type="button" id="upload-submit-btn" style="padding: 0.55rem 1.1rem; border-radius: 8px; background: var(--primary); color: #fff; border: none; font-weight: 700; font-size: 0.88rem; cursor: pointer;">
+                ⬆️ Ladda upp till vald mapp
+              </button>
+              <span id="upload-status-msg" style="font-size: 0.84rem; font-weight: 600;"></span>
+            </div>
+          </div>
+        </div>
+
         <!-- HIERARKISKA BIBLIOTEKSFILTER -->
         <div class="hierarchy-container">
           <!-- Rad 1: Fabrikat -->
@@ -1767,7 +1819,158 @@
     tabLibraryBtn.addEventListener('click', () => {
       switchTab(tabLibraryBtn, panelLibrary);
       renderManuals();
+      syncUploadedBlobs();
     });
+
+    // --- UPLOAD PDF & PHOTOS TO VERCEL BLOB ---
+    const toggleUploadBoxBtn = document.getElementById('toggle-upload-box-btn');
+    const uploadBoxBody = document.getElementById('upload-box-body');
+    const uploadBrandSelect = document.getElementById('upload-brand-select');
+    const uploadFolderSelect = document.getElementById('upload-folder-select');
+    const uploadCustomFolderWrap = document.getElementById('upload-custom-folder-wrap');
+    const uploadCustomFolder = document.getElementById('upload-custom-folder');
+    const uploadCameraInput = document.getElementById('upload-camera-input');
+    const uploadFileInput = document.getElementById('upload-file-input');
+    const uploadSelectedName = document.getElementById('upload-selected-name');
+    const uploadSubmitBtn = document.getElementById('upload-submit-btn');
+    const uploadStatusMsg = document.getElementById('upload-status-msg');
+    let selectedUploadFile = null;
+    let uploadsSynced = false;
+
+    function populateUploadFolders() {
+      if (!uploadBrandSelect || !uploadFolderSelect) return;
+      const brand = uploadBrandSelect.value;
+      const folderSet = new Set();
+      manuals.forEach(m => {
+        if ((m.brand || '').toLowerCase() === brand.toLowerCase() && m.folder) {
+          folderSet.add(m.folder);
+        }
+      });
+      const sorted = Array.from(folderSet).sort();
+      uploadFolderSelect.innerHTML = '';
+      const rootOpt = document.createElement('option');
+      rootOpt.value = '';
+      rootOpt.textContent = `(Rotmapp för ${brand})`;
+      uploadFolderSelect.appendChild(rootOpt);
+      sorted.forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f;
+        opt.textContent = f;
+        uploadFolderSelect.appendChild(opt);
+      });
+      const customOpt = document.createElement('option');
+      customOpt.value = '__custom__';
+      customOpt.textContent = '+ Skapa ny mapp...';
+      uploadFolderSelect.appendChild(customOpt);
+      uploadCustomFolderWrap.style.display = 'none';
+    }
+
+    if (toggleUploadBoxBtn) {
+      toggleUploadBoxBtn.addEventListener('click', () => {
+        const open = uploadBoxBody.style.display !== 'none';
+        uploadBoxBody.style.display = open ? 'none' : 'block';
+        toggleUploadBoxBtn.textContent = open ? '+ Ladda upp fil / bild' : '− Stäng uppladdning';
+        if (!open) populateUploadFolders();
+      });
+    }
+    if (uploadBrandSelect) uploadBrandSelect.addEventListener('change', populateUploadFolders);
+    if (uploadFolderSelect) {
+      uploadFolderSelect.addEventListener('change', () => {
+        uploadCustomFolderWrap.style.display = uploadFolderSelect.value === '__custom__' ? 'block' : 'none';
+      });
+    }
+    function handleFilePick(file) {
+      if (!file) return;
+      selectedUploadFile = file;
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      uploadSelectedName.textContent = `Vald fil: ${file.name} (${mb} MB)`;
+      uploadStatusMsg.textContent = '';
+    }
+    if (uploadCameraInput) uploadCameraInput.addEventListener('change', e => handleFilePick(e.target.files[0]));
+    if (uploadFileInput) uploadFileInput.addEventListener('change', e => handleFilePick(e.target.files[0]));
+
+    async function syncUploadedBlobs(force = false) {
+      if (uploadsSynced && !force) return;
+      try {
+        const res = await fetch('/api/list-uploads');
+        if (!res.ok) return;
+        const data = await res.json();
+        const existingUrls = new Set(manuals.map(m => m.url));
+        let added = 0;
+        (data.blobs || []).forEach(b => {
+          if (existingUrls.has(b.url)) return;
+          const rel = (b.pathname || '').replace(/^manualer\//, '');
+          const parts = rel.split('/');
+          const brand = parts[0] || 'Ovrigt';
+          const filename = parts[parts.length - 1] || rel;
+          const folder = parts.length > 2 ? parts.slice(1, -1).join(' / ') : 'Uppladdat';
+          manuals.unshift({
+            brand,
+            folder,
+            title: filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+            filename,
+            url: b.url,
+            size_kb: Math.round((b.size || 0) / 1024),
+            is_uploaded: true
+          });
+          added++;
+        });
+        uploadsSynced = true;
+        if (added > 0) renderManuals();
+      } catch (e) {
+        console.warn('Kunde inte synka uppladdade filer:', e);
+      }
+    }
+
+    if (uploadSubmitBtn) {
+      uploadSubmitBtn.addEventListener('click', async () => {
+        if (!selectedUploadFile) {
+          uploadStatusMsg.style.color = '#DC2626';
+          uploadStatusMsg.textContent = 'Välj en PDF eller ta en bild först.';
+          return;
+        }
+        if (selectedUploadFile.size > 4.4 * 1024 * 1024) {
+          uploadStatusMsg.style.color = '#DC2626';
+          uploadStatusMsg.textContent = 'Filen är för stor (max 4,4 MB via direktuppladdning).';
+          return;
+        }
+        const brand = uploadBrandSelect.value;
+        let sub = uploadFolderSelect.value;
+        if (sub === '__custom__') sub = (uploadCustomFolder.value || '').trim();
+        const fullFolder = sub ? `${brand}/${sub}` : brand;
+
+        uploadSubmitBtn.disabled = true;
+        uploadStatusMsg.style.color = 'var(--primary)';
+        uploadStatusMsg.textContent = '⏳ Laddar upp till ' + fullFolder + '...';
+
+        try {
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: {
+              'x-pin': '258080',
+              'x-folder': encodeURIComponent(fullFolder),
+              'x-filename': encodeURIComponent(selectedUploadFile.name),
+              'content-type': selectedUploadFile.type || 'application/octet-stream'
+            },
+            body: selectedUploadFile
+          });
+          const result = await res.json();
+          if (!res.ok) throw new Error(result.error || 'Uppladdning misslyckades');
+          uploadStatusMsg.style.color = '#15803D';
+          uploadStatusMsg.textContent = `✅ Uppladdad till ${fullFolder}!`;
+          selectedUploadFile = null;
+          uploadSelectedName.textContent = 'Ingen fil vald ännu';
+          if (uploadCameraInput) uploadCameraInput.value = '';
+          if (uploadFileInput) uploadFileInput.value = '';
+          await syncUploadedBlobs(true);
+        } catch (err) {
+          uploadStatusMsg.style.color = '#DC2626';
+          uploadStatusMsg.textContent = '❌ Fel: ' + err.message;
+        } finally {
+          uploadSubmitBtn.disabled = false;
+        }
+      });
+    }
 
     tabTbmBtn.addEventListener('click', () => {
       switchTab(tabTbmBtn, panelTbm);

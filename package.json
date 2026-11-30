@@ -1,0 +1,7 @@
+{
+  "name": "rulltrappor-app",
+  "private": true,
+  "dependencies": {
+    "@vercel/blob": "latest"
+  }
+}
